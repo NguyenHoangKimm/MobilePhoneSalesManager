@@ -1,0 +1,147 @@
+@using QuanLyBanDienThoai.Services
+@{
+    ViewData["Title"] = "Chuyển đổi dữ liệu XML ⇄ SQL Server";
+    var dataset = (string)(ViewBag.Dataset ?? "products");
+    var exportResult = ViewBag.ExportResult as XmlToSqlResult;
+    var importResult = ViewBag.ImportResult as SqlToXmlResult;
+    var sqlInput = (string)(ViewBag.SqlInput ?? "");
+}
+
+<header class="overview-heading">
+    <div>
+        <p class="overview-eyebrow">Trao đổi &amp; đồng bộ dữ liệu XML</p>
+        <h1>Chuyển đổi dữ liệu XML ⇄ SQL Server</h1>
+        <p>Xuất dữ liệu XML sang kịch bản T-SQL (SQL Server) và chuyển ngược câu lệnh <code>INSERT INTO</code> từ SQL sang XML có kiểm tra lược đồ XSD.</p>
+    </div>
+    <a asp-action="Index" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại Dữ liệu hệ thống</a>
+</header>
+
+<section class="admin-card" style="margin-bottom: 18px;">
+    <header class="overview-section-heading">
+        <div><h2>1. Chọn bộ dữ liệu chuyển đổi</h2><p>Hỗ trợ bảng đơn (<code>DienThoai</code>, <code>TinTuc</code>) và bảng quan hệ cha-con 1-N (<code>HoaDon</code> + <code>ChiTietHoaDon</code>).</p></div>
+    </header>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+        @foreach (var item in XmlSqlConverterService.Datasets)
+        {
+            var active = string.Equals(dataset, item.Key, StringComparison.OrdinalIgnoreCase);
+            <a asp-action="SqlConverter" asp-route-dataset="@item.Key" class="btn-saas @(active ? "btn-saas-primary" : "btn-saas-secondary")">
+                <i class="fa-solid fa-database" aria-hidden="true"></i>
+                <span>@item.Name <small style="opacity:.8">(@item.Tables)</small></span>
+            </a>
+        }
+    </div>
+</section>
+
+<div class="admin-data-grid">
+    <!-- CHIỀU 1: XML -> SQL SERVER -->
+    <section class="admin-card">
+        <header class="overview-section-heading">
+            <div>
+                <h2>2. Chiều XML → SQL Server (T-SQL)</h2>
+                <p>Sinh kịch bản <code>CREATE TABLE</code>, <code>INSERT INTO</code> và mẫu <code>FOR XML PATH</code> chạy trực tiếp trên SSMS.</p>
+            </div>
+            @if (exportResult != null)
+            {
+                <span class="inventory-stock @(exportResult.Validation.IsValid ? "" : "is-empty")">@(exportResult.Validation.IsValid ? "XSD Hợp lệ" : "Cần kiểm tra XSD")</span>
+            }
+        </header>
+
+        @if (exportResult != null)
+        {
+            <dl class="admin-info-list">
+                <div><dt>Số bản ghi nguồn</dt><dd>@exportResult.RecordCount.ToString("N0")</dd></div>
+                <div><dt>Trạng thái</dt><dd>@exportResult.Message</dd></div>
+            </dl>
+            <textarea id="generatedSqlBox" class="form-textarea" rows="14" readonly style="font-family: var(--font-family-mono); font-size: 12px; white-space: pre; overflow-x: auto;">@exportResult.SqlScript</textarea>
+            <footer class="admin-panel-footer" style="margin-top: 12px;">
+                <a asp-action="DownloadSql" asp-route-dataset="@dataset" class="btn-saas btn-saas-primary"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Tải tệp .sql (SQL Server)</a>
+                <button type="button" class="btn-saas btn-saas-secondary" id="copySqlBtn"><i class="fa-regular fa-copy" aria-hidden="true"></i> Sao chép SQL</button>
+                <button type="button" class="admin-row-link" id="useSqlForRoundTripBtn">Đưa sang chiều SQL → XML →</button>
+            </footer>
+        }
+    </section>
+
+    <!-- CHIỀU 2: SQL SERVER -> XML -->
+    <section class="admin-card">
+        <header class="overview-section-heading">
+            <div>
+                <h2>3. Chiều SQL Server (.sql) → XML</h2>
+                <p>Phân tích câu lệnh <code>INSERT INTO</code> từ SQL Server để dựng lại XML phân cấp và kiểm tra ngay với XSD.</p>
+            </div>
+            @if (importResult != null)
+            {
+                <span class="inventory-stock @(importResult.Validation.IsValid ? "" : "is-empty")">@(importResult.Validation.IsValid ? "XML Hợp lệ XSD" : "Vi phạm XSD")</span>
+            }
+        </header>
+
+        <form asp-action="ImportSqlToXml" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="dataset" value="@dataset" />
+            <div class="admin-form-grid">
+                <div class="admin-form-field admin-form-field--full">
+                    <label for="sqlFileInput">Tải tệp kịch bản <code>.sql</code> (tùy chọn)</label>
+                    <input type="file" id="sqlFileInput" name="sqlFile" accept=".sql,.txt" class="form-input" />
+                </div>
+                <div class="admin-form-field admin-form-field--full">
+                    <label for="sqlInputBox">Hoặc dán nội dung T-SQL <code>INSERT INTO ...</code></label>
+                    <textarea id="sqlInputBox" name="sqlContent" class="form-textarea" rows="10" placeholder="INSERT INTO dbo.DienThoai (...) VALUES (...);" style="font-family: var(--font-family-mono); font-size: 12px;">@sqlInput</textarea>
+                </div>
+                <label class="admin-check-field admin-form-field--full">
+                    <input type="checkbox" name="applyToSystem" value="true" />
+                    Đồng bộ trực tiếp vào hệ thống (chỉ ghi đè tệp XML khi vượt qua kiểm tra XSD; tự động sao lưu <code>.bak</code>)
+                </label>
+            </div>
+            <footer class="admin-panel-footer" style="margin-top: 12px;">
+                <button type="submit" class="btn-saas btn-saas-primary"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Chuyển đổi sang XML &amp; Kiểm tra XSD</button>
+            </footer>
+        </form>
+
+        @if (importResult != null)
+        {
+            <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-default);">
+                <p style="font-size: 13px; margin: 0 0 8px;"><strong>Kết quả:</strong> @importResult.Message</p>
+                @if (!importResult.Validation.IsValid && importResult.Validation.Errors.Count > 0)
+                {
+                    <ul class="admin-validation-list">
+                        @foreach (var err in importResult.Validation.Errors.Take(6))
+                        {
+                            <li><b>Dòng @err.LineNumber:</b> @err.Message</li>
+                        }
+                    </ul>
+                }
+                @if (!string.IsNullOrWhiteSpace(importResult.XmlContent))
+                {
+                    <textarea class="form-textarea" rows="10" readonly style="font-family: var(--font-family-mono); font-size: 12px; white-space: pre; overflow-x: auto;">@importResult.XmlContent</textarea>
+                    <form asp-action="DownloadConvertedXml" method="post" style="margin-top: 10px;">
+                        <input type="hidden" name="dataset" value="@dataset" />
+                        <textarea name="xmlContent" hidden>@importResult.XmlContent</textarea>
+                        <button type="submit" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-download" aria-hidden="true"></i> Tải tệp XML đã chuyển đổi</button>
+                    </form>
+                }
+            </div>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('copySqlBtn')?.addEventListener('click', async () => {
+            const box = document.getElementById('generatedSqlBox');
+            if (!box) return;
+            try {
+                await navigator.clipboard.writeText(box.value);
+                window.showToast?.('Đã sao chép kịch bản T-SQL vào bộ nhớ tạm.');
+            } catch {
+                box.select();
+                document.execCommand('copy');
+            }
+        });
+        document.getElementById('useSqlForRoundTripBtn')?.addEventListener('click', () => {
+            const src = document.getElementById('generatedSqlBox');
+            const dst = document.getElementById('sqlInputBox');
+            if (src && dst) {
+                dst.value = src.value;
+                dst.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    </script>
+}

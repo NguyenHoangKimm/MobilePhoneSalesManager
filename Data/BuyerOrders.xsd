@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="OrderStatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Pending"/>
+      <xs:enumeration value="Confirmed"/>
+      <xs:enumeration value="Shipping"/>
+      <xs:enumeration value="Delivered"/>
+      <xs:enumeration value="Cancelled"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="Orders">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Order" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="CustomerName" type="xs:string"/>
+              <xs:element name="Phone" type="xs:string"/>
+              <xs:element name="Address" type="xs:string"/>
+              <xs:element name="Note" type="xs:string" minOccurs="0"/>
+              <xs:element name="Status" type="OrderStatusType"/>
+              <xs:element name="Items">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Item" minOccurs="1" maxOccurs="unbounded">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="Name" type="xs:string"/>
+                          <xs:element name="Image" type="xs:string" minOccurs="0"/>
+                          <xs:element name="Options" type="xs:string" minOccurs="0"/>
+                          <xs:element name="UnitPrice">
+                            <xs:simpleType>
+                              <xs:restriction base="xs:decimal">
+                                <xs:minInclusive value="0"/>
+                              </xs:restriction>
+                            </xs:simpleType>
+                          </xs:element>
+                          <xs:element name="Quantity" type="xs:positiveInteger"/>
+                          <xs:element name="DiscountAmount" type="xs:decimal" minOccurs="0"/>
+                        </xs:sequence>
+                        <xs:attribute name="productId" type="xs:string" use="required"/>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="VoucherCode" type="xs:string" minOccurs="0"/>
+              <xs:element name="VoucherTitle" type="xs:string" minOccurs="0"/>
+              <xs:element name="History">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Event" minOccurs="1" maxOccurs="unbounded">
+                      <xs:complexType>
+                        <xs:attribute name="status" type="OrderStatusType" use="required"/>
+                        <xs:attribute name="at" type="xs:dateTime" use="required"/>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="id" type="xs:string" use="required"/>
+            <xs:attribute name="accountId" type="xs:string" use="required"/>
+            <xs:attribute name="checkoutToken" type="xs:string" use="optional"/>
+            <xs:attribute name="createdAt" type="xs:dateTime" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+    <xs:unique name="UniqueBuyerOrderId">
+      <xs:selector xpath="Order"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+</xs:schema>

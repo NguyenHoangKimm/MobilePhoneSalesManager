@@ -1,0 +1,26 @@
+## Ignore Visual Studio / .NET build artifacts
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.userprefs
+
+## ASP.NET temp files
+appsettings*.Local.json
+
+## Private runtime data (accounts, customer messages and orders)
+Data/Accounts.xml
+Data/AdminSetup.key
+Data/SupportChats.xml
+Data/BuyerOrders.xml
+Data/CommerceTransaction.xml
+Data/StockUnits.xml
+Data/ProductReviews.xml
+Data/*.tmp

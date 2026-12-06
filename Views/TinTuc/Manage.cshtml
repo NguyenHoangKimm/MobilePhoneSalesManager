@@ -1,0 +1,70 @@
+@model List<TinTucModel>
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Quản lý tin tức";
+    var categories = Model.Select(x => x.DanhMuc).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList();
+}
+<header class="overview-heading">
+    <div>
+        <p class="overview-eyebrow">Nội dung cửa hàng</p>
+        <h1>Tin tức công nghệ</h1>
+        <p>Quản lý bài viết lưu trong <code>Data/TinTuc.xml</code> và kiểm tra hợp lệ tự động theo <code>TinTuc.xsd</code>.</p>
+    </div>
+    <a asp-action="Create" class="btn-saas btn-saas-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bài viết</a>
+</header>
+
+<section class="overview-metrics overview-metrics--three" aria-label="Tổng quan tin tức">
+    <article class="overview-metric"><span>Tổng bài viết</span><strong>@Model.Count</strong><p>Bài viết đã lưu trong TinTuc.xml</p><i class="fa-regular fa-newspaper" aria-hidden="true"></i></article>
+    <article class="overview-metric"><span>Tin nổi bật</span><strong>@Model.Count(x => x.NoiBat)</strong><p>Ưu tiên hiển thị ở mục Điểm nổi bật</p><i class="fa-solid fa-star" aria-hidden="true"></i></article>
+    <article class="overview-metric"><span>Tổng lượt xem</span><strong>@Model.Sum(x => x.LuotXem).ToString("N0")</strong><p>Tổng lượt đọc trên toàn bộ bài viết</p><i class="fa-regular fa-eye" aria-hidden="true"></i></article>
+</section>
+
+<section class="admin-card" data-admin-list data-admin-list-noun="bài viết">
+    <header class="overview-section-heading">
+        <div><h2>Danh sách bài viết</h2><p>Sắp xếp theo ngày đăng mới nhất.</p></div>
+        <a asp-action="Index" class="admin-row-link">Xem trang tin tức</a>
+    </header>
+    <div class="admin-list-controls">
+        <label>Tìm bài viết<input type="search" data-admin-keyword placeholder="Mã, tiêu đề, tác giả…" /></label>
+        <label>Trạng thái
+            <select data-admin-status>
+                <option value="">Tất cả</option>
+                <option value="featured">Tin nổi bật</option>
+                <option value="normal">Tin thường</option>
+            </select>
+        </label>
+        <span data-admin-list-count role="status"></span>
+    </div>
+    <div class="admin-banner-list">
+        @foreach (var item in Model)
+        {
+            <article class="admin-banner-row" data-admin-row data-search="@item.MaTT @item.TieuDe @item.DanhMuc @item.TacGia" data-status="@(item.NoiBat ? "featured" : "normal")">
+                <img src="@item.HinhAnh" alt="@item.TieuDe" loading="lazy" />
+                <div class="admin-banner-content">
+                    <div>
+                        <span class="inventory-stock @(item.NoiBat ? "" : "is-low")">@(item.NoiBat ? "Nổi bật" : "Tin thường")</span>
+                        <small>@item.MaTT · @item.DanhMuc · @item.NgayDang.ToString("dd/MM/yyyy HH:mm") · @item.LuotXem.ToString("N0") lượt xem</small>
+                    </div>
+                    <h3>@item.TieuDe</h3>
+                    <p>@item.TomTat</p>
+                    <small class="admin-banner-source">Tác giả: @item.TacGia</small>
+                </div>
+                <div class="admin-banner-actions">
+                    <a asp-action="Edit" asp-route-id="@item.MaTT" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-pen" aria-hidden="true"></i> Chỉnh sửa</a>
+                    <a asp-action="Details" asp-route-id="@item.MaTT" target="_blank" class="admin-row-link">Xem bài</a>
+                    <form asp-action="ToggleFeatured" method="post">
+                        <input type="hidden" name="id" value="@item.MaTT" />
+                        <input type="hidden" name="featured" value="@(!item.NoiBat ? "true" : "false")" />
+                        <button type="submit" class="admin-row-link">@(item.NoiBat ? "Bỏ nổi bật" : "Đặt nổi bật")</button>
+                    </form>
+                    <form asp-action="Delete" method="post" data-confirm="Xóa bài viết @item.MaTT?">
+                        <input type="hidden" name="id" value="@item.MaTT" />
+                        <button type="submit" class="admin-row-link inventory-delete"><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Xóa</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+    <p class="admin-empty-note" data-admin-empty hidden>Chưa có bài viết phù hợp. Bạn có thể thêm bài viết mới hoặc đổi điều kiện tìm kiếm.</p>
+    <partial name="_AdminPagination" />
+</section>

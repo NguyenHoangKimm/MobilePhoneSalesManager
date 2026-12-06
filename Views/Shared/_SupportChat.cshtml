@@ -1,0 +1,26 @@
+@model ChatViewModel
+<div class="support-chat @(Model.IsWidget ? "support-chat--widget" : "")" data-chat-root data-chat-admin="@Model.IsAdmin.ToString().ToLowerInvariant()" data-chat-widget="@Model.IsWidget.ToString().ToLowerInvariant()" data-chat-base="@Url.Content("~/Support/")" data-chat-product="@Model.ProductId" data-chat-conversation="@Model.ConversationId" data-chat-order="@Model.OrderId">
+    @if (Model.IsWidget) { <button type="button" class="support-launch" data-chat-launch aria-label="Mở chat hỗ trợ" aria-expanded="false" aria-controls="support-chat-panel"><i class="fa-regular fa-comments" aria-hidden="true"></i><span>Chat hỗ trợ</span><b class="support-badge" data-chat-unread hidden>0</b></button> }
+    <section class="chat-shell glass" id="support-chat-panel" aria-label="Chat hỗ trợ trực tiếp" hidden="@Model.IsWidget">
+        @if (Model.IsAdmin) { <aside class="chat-inbox"><h2>Hội thoại khách hàng</h2><div data-chat-inbox><p class="chat-empty">Chưa có cuộc trò chuyện.</p></div></aside> }
+        <div class="chat-main">
+            <header class="chat-header"><div><h2 data-chat-title>@(Model.IsAdmin ? "Chọn hội thoại" : "Hỗ trợ PhoneStore")</h2><p>Nhắn trực tiếp với @(Model.IsAdmin ? "khách hàng" : "nhân viên cửa hàng")</p></div>@if (Model.IsWidget) { <button type="button" class="icon-btn" data-chat-close aria-label="Đóng chat"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button> }</header>
+            <p class="chat-connection" data-chat-connection role="status">Đang kết nối…</p>
+            <section class="chat-context" data-chat-context hidden aria-label="Nội dung tư vấn chung" aria-live="polite">
+                <div class="chat-context-heading"><span>Đang trao đổi · cả hai cùng thấy</span><button type="button" data-chat-context-clear aria-label="Bỏ nội dung đang tư vấn"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+                <div data-chat-context-card></div>
+            </section>
+            <div class="chat-scroll" data-chat-scroll><button type="button" class="chat-history" data-chat-history hidden>Tải tin nhắn trước</button><div class="chat-messages" data-chat-messages role="log" aria-live="polite" aria-relevant="additions"></div><p class="chat-empty" data-chat-empty>@(Model.IsAdmin ? "Chọn một khách hàng để đọc và trả lời." : "Bạn cần tư vấn mẫu điện thoại hay hỗ trợ đơn hàng? Hãy để lại lời nhắn, nhân viên sẽ trả lời tại đây.")</p></div>
+            <form asp-controller="Support" asp-action="Send" method="post" class="chat-compose" data-chat-form>
+                <div class="chat-attach-actions" aria-label="Chọn nội dung cần hỗ trợ"><button type="button" data-chat-pick="Product" disabled><i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i> Chọn sản phẩm</button><button type="button" data-chat-pick="Order" disabled hidden><i class="fa-solid fa-box" aria-hidden="true"></i> Chọn đơn hàng</button></div>
+                <label class="sr-only" for="support-chat-text">Tin nhắn</label><textarea id="support-chat-text" name="text" rows="2" maxlength="2000" placeholder="Nhập tin nhắn…" required data-chat-text></textarea><button type="submit" class="store-action btn btn-primary" data-chat-send disabled aria-label="Gửi tin nhắn"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></button>
+                <p class="field-error" data-chat-error role="alert" hidden></p>
+            </form>
+            <dialog class="chat-picker" data-chat-picker aria-labelledby="chat-picker-title">
+                <header><div><h2 id="chat-picker-title" data-chat-picker-title>Chọn sản phẩm</h2><p data-chat-picker-note>Nội dung đã chọn sẽ hiển thị cho cả hai người.</p></div><button type="button" data-chat-picker-close aria-label="Đóng lựa chọn"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></header>
+                <form data-chat-picker-search><label for="chat-reference-search">Tìm sản phẩm hoặc mã đơn</label><div><input id="chat-reference-search" type="search" maxlength="100" autocomplete="off" data-chat-picker-keyword /><button type="submit">Tìm</button></div></form>
+                <p class="chat-picker-status" data-chat-picker-status role="status"></p><div class="chat-picker-list" data-chat-picker-list></div>
+            </dialog>
+        </div>
+    </section>
+</div>

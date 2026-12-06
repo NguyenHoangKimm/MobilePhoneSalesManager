@@ -1,0 +1,1075 @@
+/* ==========================================================================
+   PHONESTORE — iOS 26 LIQUID GLASS DESIGN SYSTEM + 60FPS SPRING MOTION
+   Optical translucency, specular rim lighting, squircle geometry & fluid glow
+   ========================================================================== */
+
+/* ── 0. LIQUID GLASS TOKENS (SCOPED TO STOREFRONT ONLY — NEVER LEAKS INTO ADMIN) ── */
+.storefront-body {
+  --bg-0: #050814;
+  --bg-1: #0A1022;
+  --bg-2: #101A33;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-strong: rgba(255, 255, 255, 0.10);
+  --border: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.28);
+  --text: #F8FAFC;
+  --text-muted: #94A3B8;
+  --text-faint: #64748B;
+  --primary: #2563EB;
+  --primary-2: #38BDF8;
+  --gold: #E2B75B;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #F43F5E;
+
+  /* Liquid Glass optical material */
+  --lg-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.045) 48%, rgba(255, 255, 255, 0.075) 100%);
+  --lg-surface-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.07) 50%, rgba(56, 189, 248, 0.10) 100%);
+  --lg-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.52) 100%);
+  --lg-rim: inset 0 1px 0 0 rgba(255, 255, 255, 0.34), inset 1px 0 0 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 0 rgba(255, 255, 255, 0.08);
+  --lg-rim-strong: inset 0 1.5px 0 0 rgba(255, 255, 255, 0.48), inset 1px 0 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(56, 189, 248, 0.22);
+  --lg-shadow: 0 20px 44px -18px rgba(2, 6, 23, 0.78), 0 2px 10px -2px rgba(2, 6, 23, 0.45);
+  --lg-shadow-hover: 0 28px 56px -18px rgba(37, 99, 235, 0.38), 0 6px 20px -4px rgba(2, 6, 23, 0.55);
+  --lg-blur: blur(26px) saturate(190%);
+  --lg-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="light"] .storefront-body {
+  --bg-0: #EDF3FA;
+  --bg-1: #F6F9FD;
+  --bg-2: #FFFFFF;
+  --text: #0F172A;
+  --text-muted: #475569;
+  --text-faint: #64748B;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.20);
+  --primary: #007AFF;
+  --primary-2: #38BDF8;
+  --lg-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.54) 55%, rgba(240, 249, 255, 0.68) 100%);
+  --lg-surface-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.90) 0%, rgba(240, 249, 255, 0.72) 100%);
+  --lg-dock-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(241, 245, 249, 0.68) 100%);
+  --lg-rim: inset 0 1.5px 0 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 0 rgba(255, 255, 255, 0.65), inset 0 -1px 0 0 rgba(15, 23, 42, 0.06);
+  --lg-rim-strong: inset 0 1.5px 0 0 #FFFFFF, inset 1px 0 0 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 0 rgba(0, 122, 255, 0.18);
+  --lg-shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.16), 0 2px 10px -2px rgba(15, 23, 42, 0.06);
+  --lg-shadow-hover: 0 24px 48px -18px rgba(0, 122, 255, 0.22), 0 6px 16px -4px rgba(15, 23, 42, 0.08);
+}
+
+/* Living luminous mesh backdrop so Liquid Glass refracts rich ambient color */
+body.storefront-body {
+  background:
+    radial-gradient(1050px 680px at 12% -6%, rgba(37, 99, 235, 0.30), transparent 58%),
+    radial-gradient(880px 620px at 92% 6%, rgba(56, 189, 248, 0.22), transparent 54%),
+    radial-gradient(820px 580px at 52% 46%, rgba(129, 140, 248, 0.12), transparent 62%),
+    radial-gradient(760px 520px at 20% 96%, rgba(14, 165, 233, 0.14), transparent 60%),
+    var(--bg-0);
+  background-attachment: fixed;
+}
+
+:root[data-theme="light"] body.storefront-body {
+  background:
+    radial-gradient(1000px 640px at 12% -8%, rgba(56, 189, 248, 0.22), transparent 58%),
+    radial-gradient(900px 620px at 90% 4%, rgba(99, 102, 241, 0.16), transparent 56%),
+    radial-gradient(760px 520px at 50% 95%, rgba(14, 165, 233, 0.12), transparent 60%),
+    #EDF3FA;
+  background-attachment: fixed;
+}
+
+/* ── 1. TABULAR NUMBERS FOR ALL PRICES & METRICS ── */
+.price, .p-price, .flash-price, .product-price, .cat-price-sale, .cat-price-old,
+.phone-detail-price, .cart-total, .overview-metric strong, .admin-nav-count,
+.admin-notification-count, [data-cart-count], [data-cart-badge], .ps-cart-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 2. FLOATING iOS 26 LIQUID GLASS DOCK HEADER ── */
+.storefront-body .atd-modern__bar {
+  background: var(--lg-dock-bg) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: var(--lg-rim-strong), 0 16px 38px -14px rgba(2, 6, 23, 0.65) !important;
+  border-radius: 26px !important;
+}
+
+.storefront-body .ps-nav-search {
+  background: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+  border-radius: 999px !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+}
+
+.storefront-body .ps-nav-search:focus-within {
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+}
+
+.storefront-body .ps-nav-item {
+  border-radius: 16px !important;
+  transition: background 0.22s var(--lg-spring), transform 0.22s var(--lg-spring), box-shadow 0.22s ease;
+}
+
+.storefront-body .ps-nav-item:hover {
+  background: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+/* Floating Support Pill (iOS 26 Floating Glass Capsule) */
+.storefront-body .support-launch {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.78), rgba(56, 189, 248, 0.62)) !important;
+  backdrop-filter: blur(22px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(200%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: var(--lg-rim-strong), 0 14px 32px -10px rgba(37, 99, 235, 0.55) !important;
+  transition: transform 0.26s var(--lg-spring), box-shadow 0.26s ease;
+}
+
+.storefront-body .support-launch:hover {
+  transform: translateY(-3px) scale(1.03);
+}
+
+/* ── 3. TITANIUM HERO TYPOGRAPHY & LIQUID GLASS CONTROLS ── */
+.storefront-body .ps-hero__h1 {
+  background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 52%, #BAE6FD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.03em;
+}
+
+:root[data-theme="light"] .storefront-body .ps-hero__h1 {
+  background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0284C7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.storefront-body .ps-eyebrow,
+.storefront-body .ps-carousel-controls {
+  background: var(--lg-surface) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: var(--lg-rim), 0 10px 26px -12px rgba(2, 6, 23, 0.6) !important;
+  border-radius: 999px !important;
+}
+
+.storefront-body .ps-eyebrow__dot {
+  background: #38BDF8;
+  box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65);
+  animation: sapphirePulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes sapphirePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65); }
+  60% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+}
+
+.storefront-body .ps-phone-wrap {
+  transition: transform 0.38s var(--lg-spring);
+  will-change: transform;
+}
+
+.storefront-body .ps-phone-img.is-active {
+  animation: heroFloat 6.5s ease-in-out infinite;
+  filter: drop-shadow(0 30px 52px rgba(37, 99, 235, 0.34));
+}
+
+.storefront-body .ps-phone-glow {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.38) 0%, rgba(37, 99, 235, 0.22) 45%, transparent 72%) !important;
+  animation: glowBreathe 5.5s ease-in-out infinite;
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes glowBreathe {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.07); }
+}
+
+/* ── 4. LIQUID GLASS SQUIRCLE CARDS & FLUID SPECULAR REFRACTION ── */
+.storefront-body .ps-perks-bar,
+.storefront-body .ps-perk-item,
+.storefront-body .cat-product-card,
+.storefront-body .product-card,
+.storefront-body .flash-card,
+.storefront-body .news-card,
+.storefront-body .promo-card,
+.storefront-body .p-card,
+.storefront-body .phone-gallery,
+.storefront-body .phone-buy-panel,
+.storefront-body .phone-editorial-specs,
+.storefront-body .phone-reviews,
+.storefront-body .phone-related-card,
+.storefront-body .order-card,
+.storefront-body .chat-shell {
+  background: var(--lg-surface) !important;
+  backdrop-filter: var(--lg-blur) !important;
+  -webkit-backdrop-filter: var(--lg-blur) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: var(--lg-rim), var(--lg-shadow) !important;
+  border-radius: 24px !important;
+}
+
+/* Prevent sticky overlap between buy panel and specs section on product detail page */
+.storefront-body .phone-buy-panel {
+  position: relative !important;
+  top: auto !important;
+  z-index: 2;
+}
+
+.storefront-body .phone-gallery {
+  position: sticky;
+  top: 96px;
+}
+
+@media (max-width: 920px) {
+  .storefront-body .phone-gallery {
+    position: relative;
+    top: auto;
+  }
+}
+
+.storefront-body .phone-editorial-specs,
+.storefront-body .phone-reviews {
+  position: relative;
+  z-index: 1;
+}
+
+.storefront-body .ps-perk-item,
+.storefront-body .cat-product-card,
+.storefront-body .product-card,
+.storefront-body .flash-card,
+.storefront-body .news-card,
+.storefront-body .promo-card,
+.storefront-body .p-card,
+.storefront-body .phone-related-card,
+.storefront-body .order-card {
+  overflow: hidden;
+  transition: transform 0.34s var(--lg-spring),
+              border-color 0.28s ease,
+              box-shadow 0.34s var(--lg-spring),
+              background 0.28s ease;
+}
+
+/* Liquid light refraction layer following the pointer */
+.storefront-body .ps-perk-item::after,
+.storefront-body .cat-product-card::after,
+.storefront-body .product-card::after,
+.storefront-body .flash-card::after,
+.storefront-body .news-card::after,
+.storefront-body .promo-card::after,
+.storefront-body .p-card::after,
+.storefront-body .phone-gallery::after,
+.storefront-body .phone-buy-panel::after,
+.storefront-body .phone-related-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.22),
+    rgba(56, 189, 248, 0.12) 34%,
+    transparent 68%
+  );
+  transition: opacity 0.28s ease;
+  z-index: 1;
+}
+
+.storefront-body .ps-perk-item:hover,
+.storefront-body .cat-product-card:hover,
+.storefront-body .product-card:hover,
+.storefront-body .flash-card:hover,
+.storefront-body .news-card:hover,
+.storefront-body .promo-card:hover,
+.storefront-body .p-card:hover,
+.storefront-body .phone-related-card:hover,
+.storefront-body .order-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  background: var(--lg-surface-hover) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  box-shadow: var(--lg-rim-strong), var(--lg-shadow-hover) !important;
+}
+
+.storefront-body .ps-perk-item:hover::after,
+.storefront-body .cat-product-card:hover::after,
+.storefront-body .product-card:hover::after,
+.storefront-body .flash-card:hover::after,
+.storefront-body .news-card:hover::after,
+.storefront-body .promo-card:hover::after,
+.storefront-body .p-card:hover::after,
+.storefront-body .phone-gallery:hover::after,
+.storefront-body .phone-buy-panel:hover::after,
+.storefront-body .phone-related-card:hover::after {
+  opacity: 1;
+}
+
+/* Smooth optical zoom on product images */
+.storefront-body .cat-product-card img,
+.storefront-body .product-card img,
+.storefront-body .flash-card img,
+.storefront-body .p-card img,
+.storefront-body .news-card img,
+.storefront-body .phone-related-card img {
+  transition: transform 0.48s var(--lg-spring);
+}
+
+.storefront-body .cat-product-card:hover img,
+.storefront-body .product-card:hover img,
+.storefront-body .flash-card:hover img,
+.storefront-body .p-card:hover img,
+.storefront-body .news-card:hover img,
+.storefront-body .phone-related-card:hover img {
+  transform: scale(1.055);
+}
+
+/* ── 5. LIQUID GLASS PILL BUTTONS, CHIPS & SHEEN SWEEP ── */
+.storefront-body .store-action,
+.btn-saas-primary {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px !important;
+  transition: transform 0.24s var(--lg-spring),
+              box-shadow 0.26s ease,
+              background-color 0.22s ease;
+}
+
+.storefront-body .store-action {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.88), rgba(56, 189, 248, 0.78)) !important;
+  color: #FFFFFF !important;
+  backdrop-filter: blur(20px) saturate(190%);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 26px -10px rgba(37, 99, 235, 0.55) !important;
+}
+
+/* Secondary / quiet Liquid Glass buttons (Add to Cart, Message, Catalog) keep crisp readable ink */
+.storefront-body :is(.store-action--quiet, .phone-add-cart, .phone-message-link) {
+  background: var(--lg-surface) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--lg-rim), 0 6px 18px -10px rgba(15, 23, 42, 0.25) !important;
+}
+
+.storefront-body :is(.store-action--quiet, .phone-add-cart, .phone-message-link):hover {
+  background: var(--lg-surface-hover) !important;
+  border-color: rgba(56, 189, 248, 0.48) !important;
+}
+
+.storefront-body .store-action:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.60), 0 16px 34px -10px rgba(56, 189, 248, 0.55) !important;
+}
+
+.storefront-body .store-action::before,
+.btn-saas-primary::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.34) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  transition: left 0.62s var(--lg-spring);
+  pointer-events: none;
+}
+
+.storefront-body .store-action:hover::before,
+.btn-saas-primary:hover::before {
+  left: 140%;
+}
+
+.storefront-body .store-action:active,
+.btn-saas-primary:active,
+.btn-saas-secondary:active {
+  transform: scale(0.96);
+}
+
+/* Liquid Glass Option Chips & Color Swatches */
+.storefront-body .phone-option-chip,
+.storefront-body .phone-color-choice {
+  background: rgba(255, 255, 255, 0.06) !important;
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  border-radius: 999px !important;
+  transition: transform 0.22s var(--lg-spring), background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.storefront-body .phone-option-chip:not(:disabled):hover,
+.storefront-body .phone-color-choice:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  transform: translateY(-1px) scale(1.02);
+}
+
+.storefront-body .phone-option-chip.is-selected,
+.storefront-body .phone-color-choice.is-selected {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.34), rgba(56, 189, 248, 0.22)) !important;
+  border-color: rgba(125, 211, 252, 0.72) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 20px -6px rgba(56, 189, 248, 0.45) !important;
+}
+
+/* ── 6. CART BADGE SPRING BOUNCE ── */
+.is-bouncing {
+  animation: cartBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes cartBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.38); }
+  100% { transform: scale(1); }
+}
+
+/* ── 7. ADMIN WORKSPACE — EYE-COMFORT SOFT SLATE & FROSTED GLASS UPGRADE ── */
+.admin-body {
+  --bg-page: #ECEFF4;
+  --bg-surface: #F9FAFC;
+  --bg-surface-subtle: #F1F4F9;
+  --bg-surface-hover: #E9EEF6;
+  --bg-active-pill: #E4ECFA;
+
+  --border-light: #E6EBF2;
+  --border-default: #D8E0EC;
+  --border-strong: #C2CDDF;
+  --border-focus: #3B6CE2;
+
+  --text-title: #1E293B;
+  --text-body: #3E4C63;
+  --text-muted: #64748B;
+  --text-faint: #8A97AB;
+
+  --primary-blue: #3B6CE2;
+  --primary-blue-hover: #2E59C4;
+  --primary-blue-subtle: #E7EFFC;
+  --primary-blue-ring: rgba(59, 108, 226, 0.16);
+
+  --status-success: #0F766E;
+  --status-success-bg: #E6F5F3;
+  --status-success-border: #B5E2DC;
+  --status-warning: #B45309;
+  --status-warning-bg: #FDF5E6;
+  --status-warning-border: #F5D9A6;
+  --status-danger: #BE123C;
+  --status-danger-bg: #FCECEF;
+  --status-danger-border: #F5C2CE;
+
+  --primary: var(--primary-blue);
+  --primary-2: var(--primary-blue-hover);
+  --text: var(--text-title);
+  --bg-0: var(--bg-page);
+  --bg-1: var(--bg-surface);
+  --glass: var(--bg-surface);
+  --glass-strong: var(--bg-surface-subtle);
+  --border: var(--border-default);
+  --lg-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  background:
+    radial-gradient(900px 420px at 15% -10%, rgba(59, 108, 226, 0.06), transparent 60%),
+    radial-gradient(800px 380px at 90% 0%, rgba(14, 165, 233, 0.05), transparent 55%),
+    var(--bg-page) !important;
+  color: var(--text-body) !important;
+}
+
+:root[data-theme="dark"] .admin-body {
+  --bg-page: #111622;
+  --bg-surface: #171E2E;
+  --bg-surface-subtle: #1D263B;
+  --bg-surface-hover: #232E47;
+  --bg-active-pill: rgba(96, 165, 250, 0.16);
+
+  --border-light: rgba(148, 163, 184, 0.10);
+  --border-default: rgba(148, 163, 184, 0.17);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --border-focus: #60A5FA;
+
+  --text-title: #E6EDF7;
+  --text-body: #C5D1E3;
+  --text-muted: #8E9DB5;
+  --text-faint: #67768E;
+
+  --primary-blue: #60A5FA;
+  --primary-blue-hover: #93C5FD;
+  --primary-blue-subtle: rgba(96, 165, 250, 0.14);
+  --primary-blue-ring: rgba(96, 165, 250, 0.24);
+
+  --status-success: #5EEAD4;
+  --status-success-bg: rgba(20, 184, 166, 0.14);
+  --status-warning: #FCD34D;
+  --status-warning-bg: rgba(245, 158, 11, 0.14);
+  --status-danger: #FDA4AF;
+  --status-danger-bg: rgba(244, 63, 94, 0.14);
+
+  background:
+    radial-gradient(960px 460px at 12% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
+    var(--bg-page) !important;
+  color: var(--text-body) !important;
+}
+
+.admin-body .admin-shell {
+  background: transparent;
+}
+
+.admin-body .admin-sidebar {
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  border-right: 1px solid var(--border-default);
+}
+
+.admin-body .admin-topbar {
+  background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.admin-body .admin-card,
+.admin-body .overview-metric {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+:root[data-theme="dark"] .admin-body .admin-card,
+:root[data-theme="dark"] .admin-body .overview-metric {
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.admin-body .overview-metric {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.24s var(--lg-spring),
+              box-shadow 0.24s ease,
+              border-color 0.24s ease;
+}
+
+.admin-body .overview-metric::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--primary-blue), #38BDF8);
+  opacity: 0;
+  transition: opacity 0.24s ease;
+}
+
+.admin-body .overview-metric:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--primary-blue) 40%, var(--border-default));
+  box-shadow: 0 12px 26px -12px rgba(59, 108, 226, 0.16);
+}
+
+.admin-body .overview-metric:hover::before {
+  opacity: 1;
+}
+
+.admin-body .admin-nav-item {
+  border-radius: 10px;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.admin-body .admin-nav-item:hover {
+  background: var(--bg-surface-hover);
+  transform: translateX(2px);
+}
+
+.admin-body .admin-nav-item.active {
+  background: var(--bg-active-pill);
+  color: var(--primary-blue);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.admin-body .btn-saas-primary {
+  background: linear-gradient(135deg, #3B6CE2, #2563EB);
+  border-color: transparent;
+  color: #FFFFFF;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 12px -4px rgba(59, 108, 226, 0.42);
+}
+
+.admin-body .btn-saas-secondary {
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border-color: var(--border-default);
+  color: var(--text-title);
+}
+
+.admin-body .admin-notification-count {
+  animation: sapphirePulse 2.8s ease-in-out infinite;
+}
+
+/* ── 8. DISABLED / OUT-OF-STOCK VARIANT CHIPS & COLOR SWATCHES ── */
+.phone-option-chip:disabled,
+.phone-color-choice:disabled {
+  opacity: 0.34 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.75);
+  border-style: dashed !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.phone-color-choice:disabled > span {
+  position: relative;
+}
+
+.phone-color-choice:disabled > span::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background: linear-gradient(135deg, transparent 44%, rgba(244, 63, 94, 0.92) 46%, rgba(244, 63, 94, 0.92) 54%, transparent 56%);
+  border-radius: inherit;
+}
+
+.phone-color-choice.is-out-of-stock small::after {
+  content: " (Hết)";
+  color: #F43F5E;
+  font-weight: 600;
+}
+
+.phone-detail-stock.is-low {
+  color: #F59E0B !important;
+}
+
+/* ── 9. ADMIN STOCK ALERT BANNER & QUICK RESTOCK ── */
+.admin-stock-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  background: var(--status-danger-bg, #FCECEF);
+  border: 1px solid var(--status-danger-border, #F5C2CE);
+  color: var(--status-danger, #BE123C);
+}
+
+.admin-stock-alert--low {
+  background: var(--status-warning-bg, #FDF5E6);
+  border-color: var(--status-warning-border, #F5D9A6);
+  color: var(--status-warning, #B45309);
+}
+
+.admin-stock-alert b {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.admin-stock-alert p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.admin-restock-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-restock-form input[type="number"] {
+  width: 58px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-default, #D8E0EC);
+  border-radius: 7px;
+  background: var(--bg-surface, #F9FAFC);
+  color: var(--text-title, #1E293B);
+  font-size: 12px;
+  text-align: center;
+}
+
+.admin-restock-btn {
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--primary-blue, #3B6CE2);
+  background: var(--primary-blue-subtle, #E7EFFC);
+  color: var(--primary-blue, #3B6CE2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.admin-restock-btn:hover {
+  background: var(--primary-blue, #3B6CE2);
+  color: #FFFFFF;
+}
+
+/* ── 9B. CAMERA BARCODE / QR SCANNER MODAL ── */
+.camera-scanner-modal {
+  width: min(540px, calc(100vw - 24px));
+  padding: 20px;
+  border: 1px solid var(--border-default, #D8E0EC);
+  border-radius: 18px;
+  background: var(--bg-surface, #F9FAFC);
+  color: var(--text-title, #1E293B);
+  box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.45);
+}
+
+.camera-scanner-modal::backdrop {
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(6px);
+}
+
+.camera-scanner-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.camera-scanner-head small {
+  color: var(--text-muted, #64748B);
+  font-size: 12px;
+}
+
+.camera-scanner-head h2 {
+  margin: 4px 0 0;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.camera-scanner-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #0B1120;
+  border: 1px solid var(--border-default, #D8E0EC);
+}
+
+.camera-scanner-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.camera-scanner-reticle {
+  position: absolute;
+  inset: 18% 12%;
+  border: 2px solid rgba(56, 189, 248, 0.85);
+  border-radius: 14px;
+  box-shadow: 0 0 0 999px rgba(5, 8, 20, 0.38);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.camera-scanner-reticle span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38BDF8, transparent);
+  box-shadow: 0 0 12px #38BDF8;
+  animation: camLaser 2.2s ease-in-out infinite;
+}
+
+@keyframes camLaser {
+  0%, 100% { top: 8%; }
+  50% { top: 88%; }
+}
+
+.camera-scanner-status {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--text-muted, #64748B);
+}
+
+.camera-scanner-status[data-kind="success"] { color: var(--status-success, #0F766E); font-weight: 600; }
+.camera-scanner-status[data-kind="error"] { color: var(--status-danger, #BE123C); font-weight: 500; }
+
+.camera-scanner-device {
+  margin-top: 12px;
+}
+
+.camera-device-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-surface-subtle, #F1F4F9);
+  border: 1px solid var(--border-default, #D8E0EC);
+  font-size: 13px;
+}
+
+.camera-device-card.is-error {
+  background: var(--status-danger-bg, #FCECEF);
+  border-color: var(--status-danger-border, #F5C2CE);
+  color: var(--status-danger, #BE123C);
+}
+
+.camera-device-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.camera-scanner-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.camera-scanner-controls select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.camera-upload-label {
+  cursor: pointer;
+}
+
+/* ── 9C. SCANNABLE CODE-128 BARCODE STRIPS & MODAL ── */
+.barcode-inline-chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-default, #D8E0EC);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.barcode-inline-chip:hover {
+  transform: scale(1.03);
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.2);
+}
+
+.barcode-inline-chip svg {
+  display: block;
+  height: 26px;
+  width: auto;
+  max-width: 165px;
+}
+
+.barcode-card-strip {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.barcode-card-strip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.28);
+}
+
+.barcode-card-strip svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 54px;
+}
+
+.barcode-modal-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 1px solid var(--border-default, #D8E0EC);
+}
+
+.barcode-modal-stage svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* ── 10. MOBILE RESPONSIVE POLISH (STOREFRONT + ADMIN + NEW FEATURES) ── */
+@media (max-width: 768px) {
+  /* Storefront Liquid Glass Header & Floating Support Pill */
+  .storefront-body .atd-modern__bar {
+    border-radius: 18px !important;
+  }
+
+  .storefront-body .support-launch {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 14px !important;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  /* Product Detail Page: stack cleanly into 1 column on phones */
+  .storefront-body .phone-detail-top {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .storefront-body .phone-gallery {
+    position: relative !important;
+    top: auto !important;
+    padding: 14px !important;
+  }
+
+  .storefront-body .phone-gallery__image {
+    min-height: 270px !important;
+  }
+
+  .storefront-body .phone-gallery__image img {
+    min-height: 230px !important;
+    max-height: 310px !important;
+    padding: 14px !important;
+  }
+
+  .storefront-body .phone-buy-panel {
+    padding: 18px !important;
+  }
+
+  .storefront-body .phone-detail-service {
+    grid-template-columns: 1fr !important;
+  }
+
+  .storefront-body .phone-option-chip,
+  .storefront-body .phone-color-choice {
+    min-height: 40px;
+  }
+
+  /* Cart Coupon input + Camera Scan button wrap cleanly */
+  .storefront-body .cart-coupon-input {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .storefront-body .cart-coupon-input input {
+    flex: 1 1 100%;
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .storefront-body .cart-coupon-input button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+
+  /* Admin POS Scanner + Camera button */
+  .admin-body .admin-pos-scan-input {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .admin-body .admin-pos-scan-input input {
+    flex: 1 1 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .admin-body .admin-pos-scan-input button {
+    flex: 1 1 140px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* Admin Inventory Actions, Restock & SQL Converter */
+  .admin-body .inventory-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-body .admin-restock-form input[type="number"] {
+    min-height: 38px;
+    font-size: 15px;
+  }
+
+  .admin-body .admin-restock-btn {
+    min-height: 38px;
+    padding: 6px 10px;
+  }
+
+  .admin-body .admin-stock-alert {
+    flex-direction: column;
+    padding: 12px 14px;
+  }
+
+  /* Camera & Barcode Modals fit comfortably on small screens */
+  .camera-scanner-modal {
+    width: calc(100vw - 16px);
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .camera-scanner-stage {
+    aspect-ratio: 4 / 3;
+  }
+
+  .camera-scanner-controls {
+    justify-content: stretch;
+  }
+
+  .camera-scanner-controls > * {
+    flex: 1 1 120px;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form inputs */
+  .admin-body .form-input,
+  .admin-body .form-select,
+  .admin-body .form-textarea {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .storefront-body .cat-products-grid,
+  .storefront-body .product-grid {
+    gap: 12px;
+  }
+
+  .storefront-body .ps-perks-bar {
+    border-radius: 18px !important;
+  }
+
+  .storefront-body .barcode-card-strip svg {
+    max-height: 44px;
+  }
+}
+
+/* ── 11. ACCESSIBILITY: REDUCED MOTION ── */
+@media (prefers-reduced-motion: reduce) {
+  .storefront-body .ps-phone-img.is-active,
+  .storefront-body .ps-phone-glow,
+  .storefront-body .ps-eyebrow__dot,
+  .admin-body .admin-notification-count,
+  .is-bouncing {
+    animation: none !important;
+  }
+  .storefront-body .store-action::before,
+  .btn-saas-primary::before {
+    display: none !important;
+  }
+}

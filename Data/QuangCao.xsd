@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="DanhSachQuangCao">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="QuangCao" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="MaQC">
+                <xs:simpleType>
+                  <xs:restriction base="xs:string">
+                    <xs:minLength value="1"/>
+                    <xs:maxLength value="64"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="TieuDe" type="xs:string"/>
+              <xs:element name="MoTa" type="xs:string"/>
+              <xs:element name="HinhAnh" type="xs:string"/>
+              <xs:element name="ThuTu" type="xs:integer"/>
+              <xs:element name="ThoiGianChuyenGiay">
+                <xs:simpleType>
+                  <xs:restriction base="xs:positiveInteger">
+                    <xs:minInclusive value="1"/>
+                    <xs:maxInclusive value="60"/>
+                  </xs:restriction>
+                </xs:simpleType>
+              </xs:element>
+              <xs:element name="DangHienThi" type="xs:boolean"/>
+              <xs:element name="PromotionCode" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+    <xs:unique name="UniqueMaQC">
+      <xs:selector xpath="QuangCao"/>
+      <xs:field xpath="MaQC"/>
+    </xs:unique>
+  </xs:element>
+</xs:schema>

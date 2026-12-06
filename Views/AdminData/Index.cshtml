@@ -1,0 +1,25 @@
+@model List<DataFileStatus>
+@{ ViewData["Title"] = "Dữ liệu hệ thống"; }
+<header class="overview-heading"><div><p class="overview-eyebrow">Vận hành cửa hàng</p><h1>Dữ liệu hệ thống</h1><p>Kiểm tra tính hợp lệ và tải dữ liệu sản phẩm, hóa đơn theo quyền quản trị.</p></div><a asp-action="Index" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Kiểm tra lại</a></header>
+<div class="admin-notice"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><b>Kiểm tra dữ liệu trước khi chỉnh sửa hoặc bàn giao.</b><p>Đối chiếu số bản ghi, thời điểm cập nhật và các lỗi dưới đây. Tệp tải về phản ánh dữ liệu tại thời điểm tải.</p></div></div>
+<div class="admin-data-grid">
+    @foreach (var file in Model)
+    {
+        <section class="admin-card">
+            <header class="overview-section-heading"><div><h2>@file.Name</h2><p>@file.Validation.FileName · @file.Validation.SchemaName</p></div><span class="inventory-stock @(file.Validation.IsValid ? "" : "is-empty")">@(file.Validation.IsValid ? "Hợp lệ" : "Cần kiểm tra")</span></header>
+            <dl class="admin-info-list">
+                <div><dt>Số bản ghi</dt><dd>@file.Count.ToString("N0")</dd></div>
+                <div><dt>Dung lượng tệp</dt><dd>@((file.Bytes / 1024m).ToString("N1")) KB</dd></div>
+                <div><dt>Cập nhật gần nhất</dt><dd>@(file.UpdatedAt?.ToOffset(TimeSpan.FromHours(7)).ToString("dd/MM/yyyy HH:mm:ss") ?? "Chưa có tệp")</dd></div>
+                <div><dt>Kết quả kiểm tra</dt><dd>@(file.Validation.IsValid ? "Không phát hiện vi phạm" : $"{file.Validation.Errors.Count} thông báo cần xem")</dd></div>
+            </dl>
+            @if (!file.Validation.IsValid) { <ul class="admin-validation-list">@foreach (var error in file.Validation.Errors.Take(5)) { <li><b>Dòng @error.LineNumber:</b> @error.Message</li> }</ul> }
+            <footer class="admin-panel-footer"><a asp-action="Download" asp-route-id="@file.Key" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-download" aria-hidden="true"></i> Tải xuống</a><a asp-action="Validation" asp-route-id="@file.Key" class="admin-row-link">Chi tiết kiểm tra</a></footer>
+        </section>
+    }
+</div>
+<section class="admin-card"><header class="overview-section-heading"><div><h2>Công cụ dữ liệu</h2><p>Các màn hình hiện có để đối chiếu, chuyển đổi hoặc trình bày dữ liệu hệ thống.</p></div></header><div class="admin-function-grid">
+    <a asp-action="SqlConverter" class="admin-function-link"><i class="fa-solid fa-right-left" aria-hidden="true"></i><span><b>Chuyển đổi XML ⇄ SQL Server</b><small>Xuất XML sang T-SQL (CREATE/INSERT/FOR XML) và chuyển ngược SQL thành XML chuẩn XSD.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    <a asp-controller="DienThoai" asp-action="XsltView" class="admin-function-link"><i class="fa-solid fa-table" aria-hidden="true"></i><span><b>Danh mục sản phẩm</b><small>Xem danh mục sản phẩm theo dạng bảng.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+    <a asp-controller="DienThoai" asp-action="XmlApi" class="admin-function-link"><i class="fa-solid fa-code" aria-hidden="true"></i><span><b>Dữ liệu sản phẩm</b><small>Xem dữ liệu sản phẩm thô trong trình duyệt.</small></span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+</div></section>

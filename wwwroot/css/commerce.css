@@ -1,0 +1,231 @@
+/* Account, customer orders and support reuse the storefront theme tokens. */
+.promotion-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:20px; align-items:stretch; }
+.promotion-grid > [hidden],.product-promotions[hidden] { display:none; }
+.promotion-grid > div:not([hidden]) { display:flex; }
+.promotion-card { display:flex; flex-direction:column; width:100%; padding:24px; border:1px solid var(--border-strong); border-radius:14px; background:var(--glass); color:var(--text); scroll-margin-top:110px; }
+.promotion-card-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; padding-bottom:16px; margin-bottom:18px; border-bottom:1px dashed var(--border-strong); }
+.promotion-discount { color:var(--primary-2); font-size:22px; font-weight:650; letter-spacing:-.03em; }
+.promotion-card code,.promotion-banner code { padding:5px 8px; border:1px solid var(--border-strong); border-radius:6px; color:var(--text); background:var(--glass); font-size:13px; overflow-wrap:anywhere; }
+.promotion-card h3 { margin:0 0 10px; font:600 18px/1.5 var(--font-body); }
+.promotion-scope { margin:0 0 16px; color:var(--text-muted); font-size:12px; }
+.promotion-scope summary { cursor:pointer; min-height:32px; color:var(--primary-2); }
+.promotion-scope ul { max-height:220px; overflow-y:auto; padding-left:18px; }
+.promotion-scope li { margin-bottom:10px; line-height:1.6; }
+.promotion-scope a { color:var(--text); }
+.promotion-scope small { display:block; overflow-wrap:anywhere; }
+.promotion-card p { margin:0 0 14px; font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.promotion-card .promotion-conditions { color:var(--text-muted); font-size:12px; line-height:1.9; }
+.promotion-benefits { list-style:none; padding:0; margin:0 0 18px; }
+.promotion-benefits li { display:flex; align-items:baseline; gap:9px; margin:7px 0; font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+.promotion-benefits i { flex:none; color:var(--primary-2); font-size:11px; }
+.promotion-card .promotion-use { align-self:flex-start; margin-top:auto; min-height:44px; gap:10px; padding:11px 16px; border:1px solid var(--border-strong); border-radius:8px; color:var(--text); text-decoration:none; font-size:13px; }
+.product-promotions { margin:36px 0; }
+.promotion-banner { margin:20px 0; padding:16px 18px; border:1px solid var(--border-strong); border-left:3px solid var(--primary-2); border-radius:10px; background:var(--glass); max-width:600px; }
+.promotion-banner > p { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px 16px; margin:0 0 12px; }
+.promotion-banner strong { color:var(--primary-2); font-size:20px; }
+.promotion-banner span { color:var(--text-muted); font-size:12px; line-height:1.9; }
+.promotion-banner > a { display:inline-flex; align-items:center; gap:8px; min-height:32px; color:var(--primary-2); font-size:12px; text-decoration:underline; text-underline-offset:3px; }
+.cart-coupon { padding:18px 0; border-top:1px solid var(--border); border-bottom:1px solid var(--border); margin:18px 0; }
+.cart-coupon-input { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.cart-coupon-input input { flex:1 1 130px; width:0; margin:0; text-transform:uppercase; }
+.cart-coupon-input button { min-height:44px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:8px; color:var(--text); background:var(--glass-strong); font:600 12px var(--font-body); cursor:pointer; }
+.cart-coupon-input button:disabled { opacity:.5; cursor:not-allowed; }
+.cart-coupon > p { font-size:12px; color:var(--text-muted); line-height:1.7; margin:10px 0 0; }
+.cart-coupon a { color:var(--primary-2); }
+.cart-money-row,.order-totals > div { display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin:12px 0; font-size:14px; }
+.cart-money-row strong,.order-totals strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cart-money-row--discount,.order-totals-discount,.order-line-discount { color:var(--primary-2); }
+.cart-money-row--discount b { display:block; font-size:12px; }
+.order-totals { padding-top:14px; border-top:1px solid var(--border); margin-top:18px; color:var(--text); }
+.admin-card > .order-totals { padding:14px 24px 20px; }
+.order-totals small { display:block; font-size:12px; color:var(--text-muted); margin-top:5px; }
+.order-totals-final { border-top:1px solid var(--border); padding-top:16px; font-weight:600; }
+.order-totals-final strong { font-size:20px; }
+.admin-form-field select[multiple] { height:auto; min-height:200px; padding:8px; }
+.admin-form-field select[multiple] option { padding:8px; white-space:normal; }
+.promotion-card a:focus-visible,.promotion-banner a:focus-visible,.cart-coupon button:focus-visible { outline:2px solid var(--primary-2); outline-offset:3px; }
+@media(max-width:600px) {
+    .promotion-card { padding:18px; }
+    .promotion-grid { gap:14px; }
+    .promotion-discount { font-size:20px; }
+    .promotion-banner { padding:14px; }
+    .order-totals-final strong { font-size:18px; }
+    .order-totals > div { flex-wrap:wrap; gap:8px 12px; }
+}
+.auth-page { display:grid; grid-template-columns: minmax(0,.85fr) minmax(320px,1fr); align-items:start; gap:64px; max-width:1060px; margin:44px auto 64px; }
+.auth-intro { padding-top:30px; }
+.auth-intro h1 { max-width:10ch; margin:34px 0 18px; color:var(--text); font:650 clamp(32px,4vw,48px)/1.15 var(--font-body); letter-spacing:-.04em; }
+.auth-intro p { max-width:34ch; color:var(--text-muted); font-size:16px; line-height:1.75; }
+.auth-back { display:inline-flex; align-items:center; gap:9px; color:var(--text-muted); text-decoration:none; font-size:13px; }
+.auth-panel,.account-card { padding:30px; border-radius:18px; }
+.auth-panel h2,.account-card h2 { margin:0 0 8px; font:600 24px/1.3 var(--font-body); }
+.auth-caption,.auth-foot { color:var(--text-muted); font-size:14px; line-height:1.65; }
+.auth-caption { margin:0 0 24px; }
+.auth-foot { margin:24px 0 0; text-align:center; }
+.auth-foot a,.auth-setup-link,.buyer-nav a { color:var(--primary-2); text-decoration:none; }
+.auth-setup-link { display:block; margin-top:18px; text-align:center; font-size:12px; }
+.account-form { display:flex; flex-direction:column; }
+.account-form label { margin:15px 0 7px; font-size:14px; font-weight:550; color:var(--text); }
+.account-form label small { font-size:12px; font-weight:400; color:var(--text-muted); }
+.account-form input,.account-form textarea { display:block; width:100%; min-width:0; min-height:46px; padding:11px 13px; background:var(--glass); color:var(--text); border:1px solid var(--border-strong); border-radius:10px; font:400 15px/1.4 var(--font-body); }
+.account-form input:focus,.account-form textarea:focus,.chat-compose textarea:focus { outline:2px solid var(--primary-2); outline-offset:2px; }
+.password-field { display:flex; position:relative; }
+.password-field input { padding-right:50px; }
+.password-field button { position:absolute; inset:1px 1px 1px auto; width:44px; border:0; border-radius:9px; color:var(--text-muted); background:transparent; cursor:pointer; }
+.field-error,.form-errors { color:var(--danger); font-size:13px; line-height:1.5; }
+.form-errors ul { padding-left:20px; margin:0 0 12px; }
+.validation-summary-valid,.field-validation-valid { display:none; }
+.field-error:not(:empty) { margin-top:5px; }
+.field-hint { margin-top:6px; color:var(--text-muted); font-size:12px; line-height:1.5; }
+.account-submit { width:100%; min-height:46px; margin-top:24px; justify-content:center; }
+.customer-page { max-width:1160px; margin:20px auto 48px; }
+.customer-heading { margin-bottom:26px; }
+.customer-heading h1 { margin:12px 0 8px; font:650 clamp(25px,3vw,34px)/1.3 var(--font-body); letter-spacing:-.025em; overflow-wrap:anywhere; }
+.customer-heading p { color:var(--text-muted); font-size:14px; line-height:1.7; }
+.buyer-nav { display:flex; flex-wrap:wrap; gap:8px 22px; margin:0 0 28px; padding-bottom:16px; border-bottom:1px solid var(--border); }
+.buyer-nav a { display:inline-flex; align-items:center; min-height:38px; font-size:13px; }
+.account-card { max-width:620px; }
+.account-card > p { color:var(--text-muted); line-height:1.7; }
+.account-card form + form { margin-top:14px; }
+.orders-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.order-card { padding:24px; border-radius:16px; min-width:0; }
+.order-card h2 { margin:0 0 18px; font:600 18px var(--font-body); }
+.order-card__head,.order-card__bottom { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; }
+.order-card a { color:var(--text); text-decoration:none; }
+.order-card a:hover { color:var(--primary-2); }
+.order-card__head b { font-size:13px; overflow-wrap:anywhere; }
+.order-card > p { color:var(--text-muted); font-size:13px; line-height:1.8; }
+.order-card__bottom { margin-top:20px; }
+.order-card__bottom a { font-size:13px; }
+.order-status { display:inline-flex; padding:6px 10px; border-radius:7px; font-size:12px; font-weight:550; color:var(--text-muted); background:var(--glass-strong); border:1px solid var(--border); }
+.order-status[data-status="Delivered"],.order-status[data-status="Confirmed"] { color:var(--success); }
+.order-status[data-status="Cancelled"] { color:var(--danger); }
+.order-status[data-status="Shipping"] { color:var(--primary-2); }
+.order-detail-grid { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr); gap:20px; align-items:start; }
+.order-item { display:flex; align-items:center; gap:18px; padding:18px 0; border-bottom:1px solid var(--border); }
+.order-item img { width:72px; height:85px; object-fit:contain; flex:none; }
+.order-item p,.order-item small { font-size:12px; color:var(--text-muted); line-height:1.6; }
+.order-item a { font-size:14px; font-weight:550; }
+.order-timeline { padding-left:20px; margin:24px 0; }
+.order-timeline li { padding:0 0 20px 10px; font-size:13px; }
+.order-timeline time { display:block; margin-top:5px; color:var(--text-muted); font-size:12px; }
+.order-card form { margin-top:12px; }
+.order-card .btn { min-height:44px; }
+.nav-logout { margin:0; }
+.nav-logout button { font-family:var(--font-body); }
+.atd-modern__ghost { max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.support-launch { position:fixed; bottom:24px; right:24px; z-index:110; display:flex; align-items:center; gap:10px; min-height:48px; padding:0 18px; color:#fff; background:var(--primary); border:1px solid var(--border-strong); border-radius:99px; box-shadow:0 6px 22px rgba(0,0,0,.2); font:550 14px var(--font-body); text-decoration:none; cursor:pointer; }
+.support-badge { display:grid; place-items:center; min-width:21px; height:21px; padding-inline:4px; background:var(--danger); border-radius:50%; color:#fff; font-size:11px; }
+.support-chat [hidden] { display:none !important; }
+.chat-shell { display:flex; min-width:0; height:600px; max-height:75dvh; border-radius:18px; overflow:hidden; background:var(--bg-1); }
+.chat-main { display:grid; grid-template-rows:auto auto auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); flex:1; min-width:0; min-height:0; overflow:hidden; }
+.chat-header { grid-row:1; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid var(--border); }
+.chat-header h2 { margin:0 0 5px; font:600 17px var(--font-body); }
+.chat-header p,.chat-connection { margin:0; color:var(--text-muted); font-size:12px; line-height:1.5; }
+.chat-connection { grid-row:2; padding:6px 14px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-scroll { grid-row:4; min-height:0; min-width:0; padding:14px; overflow-y:auto; overflow-anchor:none; overscroll-behavior:contain; }
+.chat-empty { color:var(--text-muted); font-size:14px; line-height:1.7; padding:10px 0; }
+.chat-messages { display:flex; flex-direction:column; gap:16px; }
+.chat-message { width:fit-content; max-width:85%; padding:12px 14px; background:var(--glass-strong); border:1px solid var(--border); border-radius:12px 12px 12px 3px; }
+.chat-message--own { align-self:flex-end; background:color-mix(in srgb,var(--primary) 14%,var(--bg-1)); border-radius:12px 12px 3px 12px; }
+.chat-message b { display:block; color:var(--text-muted); font-size:11px; font-weight:500; }
+.chat-message p { margin:6px 0; color:var(--text); font-size:14px; line-height:1.6; white-space:pre-wrap; overflow-wrap:anywhere; }
+.chat-message time { display:block; text-align:right; color:var(--text-muted); font-size:10px; }
+.chat-compose { grid-row:5; display:flex; flex-wrap:wrap; align-items:flex-end; gap:8px; padding:10px 14px; border-top:1px solid var(--border); background:var(--bg-1); }
+.chat-compose textarea { flex:1; min-width:0; resize:none; max-height:140px; min-height:48px; padding:10px 12px; border:1px solid var(--border-strong); border-radius:10px; color:var(--text); background:var(--glass); font:14px/1.5 var(--font-body); }
+.chat-compose .btn { width:46px; height:46px; padding:0; flex:none; justify-content:center; }
+.chat-compose .field-error { flex-basis:100%; margin:0; }
+.chat-compose .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.chat-history { display:block; margin:0 auto 14px; padding:8px 12px; border:0; border-radius:8px; color:var(--primary-2); background:var(--glass); font:13px var(--font-body); cursor:pointer; }
+.chat-inbox { width:280px; flex:none; border-right:1px solid var(--border); overflow-y:auto; padding:18px 12px; }
+.chat-inbox h2 { margin:0 6px 16px; font:600 15px var(--font-body); }
+.chat-conversation { display:flex; flex-direction:column; gap:6px; text-align:left; width:100%; padding:14px 12px; margin-bottom:6px; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--text); cursor:pointer; font-family:var(--font-body); }
+.chat-conversation.is-active { border-color:var(--primary); background:var(--glass-strong); }
+.chat-conversation span { color:var(--text-muted); font-size:12px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; max-width:100%; }
+.chat-conversation small { color:var(--primary-2); }
+.support-chat--widget .chat-shell { position:fixed; bottom:84px; right:24px; width:min(390px,calc(100vw - 32px)); height:540px; max-height:calc(100dvh - 110px); z-index:111; box-shadow:0 16px 50px rgba(0,0,0,.25); }
+.chat-compose button:disabled { opacity:.45; cursor:not-allowed; }
+.chat-context { grid-row:3; margin:8px 12px 0; padding:6px 10px; border:1px solid var(--border-strong); border-radius:10px; background:var(--glass-strong); max-height:104px; overflow:hidden; }
+.chat-context-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--text-muted); font-size:11px; line-height:1.5; }
+.chat-context-heading button,.chat-picker > header > button { display:grid; place-items:center; flex:none; width:34px; height:34px; padding:0; color:var(--text-muted); background:transparent; border:1px solid var(--border); border-radius:7px; cursor:pointer; }
+.chat-reference-card { display:flex; gap:12px; align-items:center; width:100%; min-width:0; padding:10px 0; color:var(--text); background:transparent; border:0; text-align:left; text-decoration:none; font-family:var(--font-body); }
+.chat-reference-card[href]:hover strong { color:var(--primary-2); }
+.chat-reference-card img { flex:none; width:48px; height:60px; object-fit:contain; border-radius:6px; }
+.chat-reference-info { display:grid; gap:4px; min-width:0; flex:1; }
+.chat-reference-info > strong { font-size:13px; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
+.chat-reference-info > small { color:var(--text-muted); font-size:11px; line-height:1.5; }
+.chat-reference-info > b { color:var(--primary-2); font-size:13px; font-weight:600; }
+.chat-reference-description { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--text-muted); font-size:12px; line-height:1.5; }
+.chat-context-heading > span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.chat-context-heading button { width:28px; height:28px; border:0; }
+.chat-context .chat-reference-card { gap:10px; padding:4px 0; }
+.chat-context .chat-reference-card img { width:36px; height:42px; }
+.chat-context .chat-reference-info { grid-template-columns:minmax(0,1fr) auto; gap:3px 10px; }
+.chat-context .chat-reference-info > strong { grid-row:1; grid-column:1/-1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.chat-context .chat-reference-info > small:first-child { grid-row:2; grid-column:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.chat-context .chat-reference-info > b { grid-row:2; grid-column:2; white-space:nowrap; }
+.chat-context .chat-reference-description,.chat-context .chat-reference-info > small:last-child { display:none; }
+.chat-attach-actions { display:flex; flex-wrap:wrap; flex-basis:100%; gap:8px; }
+.chat-attach-actions button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:8px 10px; min-height:36px; color:var(--text); background:var(--glass); border:1px solid var(--border-strong); border-radius:8px; font:12px/1.5 var(--font-body); cursor:pointer; }
+.chat-attach-actions button:hover { border-color:var(--primary-2); }
+.chat-message--context { width:100%; max-width:100%; background:var(--glass); border-radius:10px; }
+.chat-message .chat-reference-card { margin-top:8px; border-top:1px solid var(--border); }
+.chat-message .chat-reference-info > b { color:var(--text); font-size:12px; }
+.chat-message .chat-reference-info > small { font-weight:400; }
+.chat-message:not(.chat-message--context) .chat-reference-card { padding:8px 0 2px; }
+.chat-message:not(.chat-message--context) .chat-reference-card img,.chat-message:not(.chat-message--context) .chat-reference-description,.chat-message:not(.chat-message--context) .chat-reference-info > b,.chat-message:not(.chat-message--context) .chat-reference-info > small:last-child { display:none; }
+.chat-picker { width:min(620px,calc(100vw - 28px)); max-height:84dvh; padding:0; border:1px solid var(--border-strong); border-radius:14px; color:var(--text); background:var(--bg-1); box-shadow:0 20px 65px rgba(0,0,0,.25); font-family:var(--font-body); overflow-y:auto; }
+.chat-picker::backdrop { background:rgba(10,18,35,.45); }
+.chat-picker > header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:20px; border-bottom:1px solid var(--border); }
+.chat-picker h2 { margin:0 0 8px; font-size:18px; line-height:1.5; }
+.chat-picker header p { margin:0; color:var(--text-muted); font-size:13px; line-height:1.6; }
+.chat-picker form { padding:18px 20px 0; }
+.chat-picker label { display:block; margin-bottom:8px; font-size:13px; }
+.chat-picker form > div { display:flex; gap:10px; }
+.chat-picker input { min-width:0; flex:1; min-height:44px; padding:10px 12px; color:var(--text); background:var(--glass); border:1px solid var(--border-strong); border-radius:8px; font:14px var(--font-body); }
+.chat-picker form button { padding:10px 16px; color:var(--text); background:var(--glass-strong); border:1px solid var(--border-strong); border-radius:8px; font:13px var(--font-body); cursor:pointer; }
+.chat-picker-status { margin:14px 20px; color:var(--text-muted); font-size:12px; line-height:1.6; }
+.chat-picker-list { padding:0 12px 12px; }
+.chat-picker-list .chat-reference-card { padding:12px 8px; border-bottom:1px solid var(--border); border-radius:8px; cursor:pointer; }
+.chat-picker-list .chat-reference-card:hover { background:var(--glass-strong); }
+.chat-reference-pick { flex:none; color:var(--primary-2); font-size:12px; font-weight:600; }
+.support-chat button:focus-visible,.chat-picker input:focus-visible,.chat-reference-card:focus-visible { outline:2px solid var(--primary-2); outline-offset:2px; }
+.support-chat button:disabled { cursor:not-allowed; opacity:.5; }
+.support-chat--widget .chat-header { padding:14px; }
+.support-chat--widget .chat-header p { display:none; }
+@media(max-width:760px) {
+    .chat-context { margin-inline:10px; max-height:120px; }
+    .chat-context-heading button,.chat-picker > header > button { min-width:44px; min-height:44px; }
+    .chat-attach-actions button { min-height:44px; }
+    .chat-picker input { font-size:16px; }
+    .chat-picker > header { padding:16px; }
+    .chat-picker h2 { font-size:17px; }
+    .chat-picker form { padding:16px 16px 0; }
+    .chat-picker .chat-reference-card img { width:40px; height:52px; }
+    .chat-reference-pick { display:none; }
+    .support-chat--widget .chat-compose { padding:10px; gap:8px; }
+    .support-chat--widget .chat-connection { padding-top:6px; font-size:11px; }
+}
+.phone-cart-summary [hidden] { display:none; }
+
+@media(max-width:760px) {
+    .auth-page { grid-template-columns:1fr; gap:22px; max-width:520px; margin:18px auto 36px; }
+    .auth-intro { padding-top:0; }
+    .auth-intro h1 { max-width:none; font-size:30px; margin:22px 0 12px; }
+    .auth-intro p { max-width:none; font-size:14px; }
+    .auth-panel,.account-card { padding:22px; }
+    .orders-list,.order-detail-grid { grid-template-columns:1fr; }
+    .order-card { padding:18px; }
+    .chat-shell { max-height:none; height:660px; }
+    .chat-shell:has(.chat-inbox) { flex-direction:column; height:780px; }
+    .chat-inbox { width:100%; height:100px; border-right:0; border-bottom:1px solid var(--border); padding:10px 12px; }
+    .chat-inbox h2 { font-size:14px; margin-bottom:8px; }
+    .support-launch { bottom:max(14px,env(safe-area-inset-bottom)); right:14px; min-height:46px; padding-inline:16px; }
+    .support-chat--widget .chat-shell { right:12px; bottom:calc(72px + env(safe-area-inset-bottom)); width:calc(100vw - 24px); height:min(560px,70dvh); max-height:calc(100dvh - 95px); }
+    .chat-header { padding:16px; }
+    .chat-message { max-width:92%; }
+    .buyer-nav { gap:4px 16px; }
+    .buyer-nav a { min-height:44px; }
+    .account-form input,.account-form textarea,.chat-compose textarea,.phone-cart-summary input,.phone-cart-summary textarea { font-size:16px; }
+}

@@ -1,0 +1,78 @@
+@model TinTucModel
+@{
+    Layout = "_Layout";
+    var editing = ViewData["EditingNews"] is true;
+}
+<header class="overview-heading">
+    <div>
+        <p class="overview-eyebrow">Nội dung cửa hàng</p>
+        <h1>@ViewData["Title"]</h1>
+        <p>Dữ liệu được kiểm tra cấu trúc theo <code>Data/TinTuc.xsd</code> trước khi lưu vào <code>Data/TinTuc.xml</code>.</p>
+    </div>
+    <a asp-action="Manage" class="btn-saas btn-saas-secondary"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách bài viết</a>
+</header>
+
+<form asp-action="@(editing ? "Save" : "Create")" method="post">
+    <input type="hidden" asp-for="MaTT" />
+    <section class="admin-card">
+        <header class="overview-section-heading">
+            <div><h2>Thông tin bài viết</h2><p>Điền đầy đủ các trường bắt buộc đánh dấu *.</p></div>
+        </header>
+        <div asp-validation-summary="All" class="admin-form-errors" role="alert"></div>
+        <div class="admin-form-grid">
+            <div class="admin-form-field admin-form-field--full">
+                <label asp-for="TieuDe">Tiêu đề bài viết *</label>
+                <input asp-for="TieuDe" class="form-input" maxlength="200" required />
+                <span asp-validation-for="TieuDe"></span>
+            </div>
+            <div class="admin-form-field">
+                <label asp-for="DanhMuc">Danh mục *</label>
+                <input asp-for="DanhMuc" class="form-input" list="newsCategories" maxlength="80" required />
+                <datalist id="newsCategories">
+                    <option value="Tin công nghệ"></option>
+                    <option value="Đánh giá"></option>
+                    <option value="Thủ thuật"></option>
+                    <option value="Khuyến mãi"></option>
+                </datalist>
+                <span asp-validation-for="DanhMuc"></span>
+            </div>
+            <div class="admin-form-field">
+                <label asp-for="TacGia">Tác giả *</label>
+                <input asp-for="TacGia" class="form-input" maxlength="100" required />
+                <span asp-validation-for="TacGia"></span>
+            </div>
+            <div class="admin-form-field">
+                <label asp-for="HinhAnh">Đường dẫn hình ảnh *</label>
+                <input asp-for="HinhAnh" class="form-input" maxlength="500" placeholder="/images/news.jpg hoặc https://…" required />
+                <span asp-validation-for="HinhAnh"></span>
+            </div>
+            <div class="admin-form-field">
+                <label asp-for="NgayDang">Ngày đăng</label>
+                <input asp-for="NgayDang" class="form-input" type="datetime-local" value="@Model.NgayDang.ToString("yyyy-MM-ddTHH:mm")" />
+                <span asp-validation-for="NgayDang"></span>
+            </div>
+            <div class="admin-form-field admin-form-field--full">
+                <label asp-for="LienKetGoc">Liên kết nguồn gốc (tùy chọn)</label>
+                <input asp-for="LienKetGoc" class="form-input" maxlength="500" placeholder="https://…" />
+                <span asp-validation-for="LienKetGoc"></span>
+            </div>
+            <div class="admin-form-field admin-form-field--full">
+                <label asp-for="TomTat">Tóm tắt *</label>
+                <textarea asp-for="TomTat" class="form-textarea" rows="3" maxlength="500" required></textarea>
+                <span asp-validation-for="TomTat"></span>
+            </div>
+            <div class="admin-form-field admin-form-field--full">
+                <label asp-for="NoiDung">Nội dung chi tiết *</label>
+                <textarea asp-for="NoiDung" class="form-textarea" rows="10" required></textarea>
+                <span asp-validation-for="NoiDung"></span>
+            </div>
+            <label class="admin-check-field admin-form-field--full">
+                <input asp-for="NoiBat" /> Đánh dấu là tin nổi bật
+            </label>
+        </div>
+        <footer class="admin-panel-footer">
+            <a asp-action="Manage" class="btn-saas btn-saas-secondary">Hủy</a>
+            <button type="submit" class="btn-saas btn-saas-primary"><i class="fa-solid fa-check" aria-hidden="true"></i> @(editing ? "Lưu thay đổi" : "Đăng bài viết")</button>
+        </footer>
+    </section>
+</form>

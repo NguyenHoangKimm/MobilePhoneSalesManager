@@ -1,0 +1,9 @@
+<footer class="site-footer">
+    <div class="sf-inner">
+        <div class="sf-brand-col"><a asp-controller="Home" asp-action="Index" class="sf-brand-link"><img src="~/images/logo.png" alt="PhoneStore" class="site-logo-img" /></a><p class="sf-brand-desc">Điện thoại mới và đã qua sử dụng. Chọn phiên bản phù hợp với nhu cầu của bạn.</p></div>
+        <div class="sf-col"><h4 class="sf-col-title">Sản phẩm</h4><ul class="sf-links"><li><a asp-controller="DienThoai" asp-action="Index" asp-route-category="IPHONE">iPhone</a></li><li><a asp-controller="DienThoai" asp-action="Index" asp-route-category="ANDROID">Điện thoại Android</a></li><li><a asp-controller="TinTuc" asp-action="Index">Tin tức công nghệ</a></li><li><a asp-controller="DienThoai" asp-action="Cart">Giỏ hàng</a></li></ul></div>
+        <div class="sf-col"><h4 class="sf-col-title">Hỗ trợ</h4><ul class="sf-links"><li><a asp-controller="Support" asp-action="Index">Chat với nhân viên</a></li><li><a asp-controller="Orders" asp-action="Index">Theo dõi đơn hàng</a></li><li><a asp-controller="Home" asp-action="Policies">Mua hàng & bảo hành</a></li><li><a href="tel:0901176222">Hotline: 0901.176.222</a></li></ul></div>
+        <div class="sf-col"><h4 class="sf-col-title">Tài khoản</h4><ul class="sf-links"><li><a asp-controller="Account" asp-action="Profile">Thông tin tài khoản</a></li><li><a asp-controller="Account" asp-action="ChangePassword">Đổi mật khẩu</a></li><li><a asp-controller="Account" asp-action="Register">Đăng ký tài khoản</a></li></ul></div>
+    </div>
+    <div class="sf-bottom"><div class="sf-bottom-left"><span>© @DateTime.UtcNow.Year <strong>PhoneStore</strong>.</span></div><div class="sf-bottom-right"><a asp-controller="Home" asp-action="Policies">Thông tin mua hàng</a></div></div>
+</footer>
