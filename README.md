@@ -113,14 +113,14 @@ Dự án hiện không có bước `npm install` hoặc build frontend riêng. C
 ### Lấy mã nguồn
 
 ~~~powershell
-git clone https://github.com/Minh-VYy/MobilePhoneSalesManager.git
+git clone https://github.com/NguyenHoangKimm/MobilePhoneSalesManager.git
 cd MobilePhoneSalesManager
 ~~~
 
 Nếu đã có mã nguồn trên máy, mở terminal tại thư mục chứa `QuanLyBanDienThoai.csproj`. Ví dụ với workspace hiện tại:
 
 ~~~powershell
-cd E:/CongNgheXML/QuanLyBanDienThoai
+cd D:\ABT\HK1N4\CPQH\MobilePhoneSalesManager
 ~~~
 
 ### Khôi phục và chạy
