@@ -1,0 +1,231 @@
+{
+  "info": {
+    "_postman_id": "a7e9f1b2-3c4d-4e5f-8a6b-9c0d1e2f3a4b",
+    "name": "MobilePhoneSalesManager - Payment & NoSQL API",
+    "description": "Bộ sưu tập Postman kiểm thử chức năng thanh toán (REST API + Webhook) và cơ sở dữ liệu MongoDB (NoSQL) cho dự án Quản lý bán điện thoại.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5193", "type": "string" },
+    { "key": "webhookSecret", "value": "MPM-WEBHOOK-SECRET-2026", "type": "string" },
+    { "key": "orderId", "value": "", "type": "string" },
+    { "key": "paymentId", "value": "", "type": "string" },
+    { "key": "paymentCode", "value": "", "type": "string" },
+    { "key": "amount", "value": "0", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Kiểm tra MongoDB (NoSQL) Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "health"]
+        },
+        "description": "Kiểm tra kết nối MongoDB và số lượng document đã được chuyển đổi từ XML sang các collection NoSQL."
+      }
+    },
+    {
+      "name": "2. Lấy danh sách đơn hàng hiện có",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/orders",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "orders"]
+        },
+        "description": "Xem danh sách tối đa 20 đơn hàng gần nhất trong MongoDB."
+      }
+    },
+    {
+      "name": "3. Tạo đơn hàng mẫu để test thanh toán",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tạo đơn hàng mẫu thành công (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "if (json && json.order) {",
+              "  pm.collectionVariables.set('orderId', json.order.id);",
+              "  pm.collectionVariables.set('amount', String(json.order.total));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"IPH-16PM-100-256-DES\",\n  \"quantity\": 1,\n  \"paymentMethod\": \"BankTransfer\",\n  \"customerName\": \"Nguyễn Văn Test\",\n  \"phone\": \"0909123456\",\n  \"address\": \"123 Nguyễn Văn Linh, Quận 7, TP.HCM\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/demo-order",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "demo-order"]
+        },
+        "description": "Tạo nhanh 1 đơn hàng mẫu trong MongoDB và tự động lưu orderId + amount vào biến Collection."
+      }
+    },
+    {
+      "name": "4. Tạo giao dịch thanh toán (BankTransfer / MoMo / VNPay)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Tạo giao dịch thanh toán thành công (201)', function () { pm.response.to.have.status(201); });",
+              "const json = pm.response.json();",
+              "if (json && json.payment) {",
+              "  pm.collectionVariables.set('paymentId', json.payment.id);",
+              "  pm.collectionVariables.set('paymentCode', json.payment.paymentCode);",
+              "  pm.collectionVariables.set('amount', String(json.payment.amount));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"method\": \"BankTransfer\",\n  \"note\": \"Thanh toán chuyển khoản VietQR qua Postman\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments"]
+        },
+        "description": "Khởi tạo giao dịch thanh toán cho đơn hàng {{orderId}}, sinh mã paymentId, paymentCode và đường dẫn mã QR VietQR."
+      }
+    },
+    {
+      "name": "5. Danh sách giao dịch thanh toán",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/payments?status=Pending",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments"],
+          "query": [
+            { "key": "status", "value": "Pending", "description": "Pending | Paid | Failed | Cancelled | Refunded" },
+            { "key": "method", "value": "BankTransfer", "disabled": true },
+            { "key": "orderId", "value": "{{orderId}}", "disabled": true }
+          ]
+        }
+      }
+    },
+    {
+      "name": "6. Tra cứu chi tiết giao dịch theo ID/Code",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/{{paymentId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "{{paymentId}}"]
+        }
+      }
+    },
+    {
+      "name": "7. Tra cứu thanh toán theo mã đơn hàng",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/order/{{orderId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "order", "{{orderId}}"]
+        }
+      }
+    },
+    {
+      "name": "8. Xác nhận thanh toán (Confirm API)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionRef\": \"MB-FT2612060001\",\n  \"provider\": \"VietQR\",\n  \"paidAmount\": {{amount}},\n  \"confirmedBy\": \"Postman Tester\",\n  \"note\": \"Đã nhận đủ tiền chuyển khoản\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/{{paymentId}}/confirm",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "{{paymentId}}", "confirm"]
+        },
+        "description": "Xác nhận thanh toán cho giao dịch {{paymentId}} và tự động cập nhật trạng thái PaymentStatus = Paid cho đơn hàng."
+      }
+    },
+    {
+      "name": "9. Mô phỏng Webhook cổng thanh toán",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-webhook-secret", "value": "{{webhookSecret}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"paymentCode\": \"{{paymentCode}}\",\n  \"orderId\": \"{{orderId}}\",\n  \"transactionRef\": \"WEBHOOK-TXN-998877\",\n  \"provider\": \"VietQR\",\n  \"amount\": {{amount}},\n  \"status\": \"Paid\",\n  \"note\": \"Callback tự động từ cổng thanh toán qua Postman\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/webhook",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "webhook"]
+        },
+        "description": "Mô phỏng webhook callback từ ngân hàng/cổng thanh toán (yêu cầu header x-webhook-secret)."
+      }
+    },
+    {
+      "name": "10. Hủy giao dịch đang chờ (Cancel)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Khách đổi phương thức thanh toán\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/{{paymentId}}/cancel",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "{{paymentId}}", "cancel"]
+        }
+      }
+    },
+    {
+      "name": "11. Hoàn tiền giao dịch đã thanh toán (Refund)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Hoàn tiền theo yêu cầu khách hàng\",\n  \"refundedBy\": \"Admin Postman\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/payments/{{paymentId}}/refund",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "payments", "{{paymentId}}", "refund"]
+        }
+      }
+    }
+  ]
+}
