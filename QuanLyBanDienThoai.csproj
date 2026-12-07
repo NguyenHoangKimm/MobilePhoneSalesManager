@@ -14,4 +14,8 @@
     <Content Include="Data\*.xsd;Data\DienThoai.xml;Data\MobileStoreDatabase.xml;Data\HoaDon.xml;Data\TinTuc.xml;Data\QuangCao.xml;Data\Vouchers.xml;Data\XPathQueries.xml;XSLT\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="MongoDB.Driver" Version="3.14.1" />
+  </ItemGroup>
+
 </Project>
