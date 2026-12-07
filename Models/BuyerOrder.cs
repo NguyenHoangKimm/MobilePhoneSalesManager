@@ -12,13 +12,37 @@ public sealed class BuyerOrder
     public string Note { get; set; } = "";
     public string VoucherCode { get; set; } = "";
     public string VoucherTitle { get; set; } = "";
+    public string PaymentMethod { get; set; } = "COD";
+    public string PaymentStatus { get; set; } = "Unpaid";
+    public string? PaymentId { get; set; }
+    public DateTimeOffset? PaidAt { get; set; }
     public List<BuyerOrderItem> Items { get; set; } = [];
     public List<OrderEvent> History { get; set; } = [];
     public decimal Subtotal => Items.Sum(x => x.Subtotal);
     public decimal DiscountAmount => Items.Sum(x => x.DiscountAmount);
     public decimal Total => Items.Sum(x => x.Total);
     public string StatusLabel => StatusName(Status);
+    public string PaymentMethodLabel => PaymentMethodName(PaymentMethod);
+    public string PaymentStatusLabel => PaymentStatusName(PaymentStatus);
     public bool IsInProgress => Status is "Pending" or "Confirmed" or "Shipping";
+    public static string PaymentMethodName(string method) => method switch
+    {
+        "COD" => "Thanh toán khi nhận hàng (COD)",
+        "BankTransfer" => "Chuyển khoản ngân hàng (VietQR)",
+        "MoMo" => "Ví điện tử MoMo",
+        "VNPay" => "Cổng thanh toán VNPay",
+        _ => method
+    };
+    public static string PaymentStatusName(string status) => status switch
+    {
+        "Unpaid" => "Chưa thanh toán",
+        "Pending" => "Chờ thanh toán",
+        "Paid" => "Đã thanh toán",
+        "Failed" => "Thanh toán thất bại",
+        "Cancelled" => "Đã hủy thanh toán",
+        "Refunded" => "Đã hoàn tiền",
+        _ => status
+    };
     public static string StatusName(string status) => status switch
     {
         "Pending" => "Chờ xác nhận",

@@ -50,6 +50,8 @@ public class CustomerOrderRequestModel
     public string CheckoutToken { get; set; } = string.Empty;
     [System.ComponentModel.DataAnnotations.StringLength(500)]
     public string? Note { get; set; }
+    [System.ComponentModel.DataAnnotations.RegularExpression("COD|BankTransfer|MoMo|VNPay", ErrorMessage = "Phương thức thanh toán không hợp lệ.")]
+    public string PaymentMethod { get; set; } = "COD";
     public List<CustomerOrderRequestItem> Items { get; set; } = new();
 }
 
