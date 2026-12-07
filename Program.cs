@@ -46,12 +46,15 @@ builder.Services.AddRateLimiter(options =>
     options.AddPolicy("chat", context => RateLimitPartition.GetFixedWindowLimiter(
         context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "guest", _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
+builder.Services.AddSingleton<MongoDbContext>();
+builder.Services.AddSingleton<MongoDataSeeder>();
 builder.Services.AddSingleton<PrivateXmlStore>();
 builder.Services.AddSingleton<AccountXmlService>();
 builder.Services.AddSingleton<SupportChatService>();
 builder.Services.AddTransient<CustomerOrderService>();
+builder.Services.AddTransient<PaymentService>();
 
-// Register XML & XSLT Services
+// Register Services (NoSQL MongoDB + legacy XSLT/XSD helpers)
 builder.Services.AddSingleton<XmlValidationService>();
 builder.Services.AddSingleton<XmlSqlConverterService>();
 builder.Services.AddTransient<DienThoaiXmlService>();
@@ -80,6 +83,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+
+// Auto-migrate legacy XML data into MongoDB (NoSQL) when collections are empty.
+app.Services.GetRequiredService<MongoDataSeeder>().SeedFromXmlIfEmpty();
 
 // Generate a local, one-time setup key only when no real administrator exists.
 _ = app.Services.GetRequiredService<AccountXmlService>();
