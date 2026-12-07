@@ -1,5 +1,5 @@
-using System.Xml.Linq;
-using System.Xml.XPath;
+using System.Text.RegularExpressions;
+using MongoDB.Driver;
 using QuanLyBanDienThoai.Models;
 
 namespace QuanLyBanDienThoai.Services
@@ -8,15 +8,13 @@ namespace QuanLyBanDienThoai.Services
     {
         private readonly string _xmlPath;
         private readonly string _xsdPath;
-        private readonly XmlValidationService _validationService;
-        private readonly PrivateXmlStore _store;
+        private readonly MongoDbContext _db;
 
-        public DienThoaiXmlService(IWebHostEnvironment env, XmlValidationService validationService, PrivateXmlStore store)
+        public DienThoaiXmlService(IWebHostEnvironment env, MongoDbContext db)
         {
             _xmlPath = Path.Combine(env.ContentRootPath, "Data", "DienThoai.xml");
             _xsdPath = Path.Combine(env.ContentRootPath, "Data", "DienThoai.xsd");
-            _validationService = validationService;
-            _store = store;
+            _db = db;
         }
 
         public string GetXmlPath() => _xmlPath;
@@ -24,118 +22,89 @@ namespace QuanLyBanDienThoai.Services
 
         public List<DienThoaiModel> GetAll()
         {
-            lock (PrivateXmlStore.Gate)
-            {
-                if (!File.Exists(_xmlPath)) return new List<DienThoaiModel>();
-
-                XDocument doc = XDocument.Load(_xmlPath);
-                return doc.Root?.Elements("DienThoai").Select(MapFromXElement).ToList() ?? new List<DienThoaiModel>();
-            }
+            return _db.Products.Find(FilterDefinition<ProductDocument>.Empty)
+                .ToList()
+                .Select(MapToModel)
+                .ToList();
         }
 
         public DienThoaiModel? GetById(string maSp)
         {
-            lock (PrivateXmlStore.Gate)
-            {
-                if (!File.Exists(_xmlPath)) return null;
-
-                XDocument doc = XDocument.Load(_xmlPath);
-                XElement? elem = doc.Root?.Elements("DienThoai").FirstOrDefault(x => (string?)x.Element("MaSP") == maSp);
-                return elem != null ? MapFromXElement(elem) : null;
-            }
+            if (string.IsNullOrWhiteSpace(maSp)) return null;
+            var regex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(maSp.Trim())}$", "i");
+            var doc = _db.Products.Find(Builders<ProductDocument>.Filter.Regex(x => x.MaSP, regex)).FirstOrDefault();
+            return doc != null ? MapToModel(doc) : null;
         }
 
         public List<DienThoaiModel> SearchAndFilter(string keyword, string maHang, decimal? minGia, decimal? maxGia)
         {
-            lock (PrivateXmlStore.Gate)
+            var filters = new List<FilterDefinition<ProductDocument>>();
+
+            if (!string.IsNullOrWhiteSpace(maHang) && maHang != "ALL")
             {
-                if (!File.Exists(_xmlPath)) return new List<DienThoaiModel>();
-
-                XDocument doc = XDocument.Load(_xmlPath);
-
-                // Xây dựng câu truy vấn XPath động
-                List<string> conditions = new List<string>();
-
-                if (!string.IsNullOrWhiteSpace(maHang) && maHang != "ALL")
-                {
-                    if (!System.Text.RegularExpressions.Regex.IsMatch(maHang, "^[a-zA-Z0-9_-]{1,30}$")) return new List<DienThoaiModel>();
-                    conditions.Add($"MaHang='{maHang.ToUpperInvariant()}'");
-                }
-
-                if (minGia.HasValue)
-                {
-                    conditions.Add($"GiaBan >= {minGia.Value}");
-                }
-
-                if (maxGia.HasValue)
-                {
-                    conditions.Add($"GiaBan <= {maxGia.Value}");
-                }
-
-                string xpathQuery = "//DienThoai";
-                if (conditions.Count > 0)
-                {
-                    xpathQuery += "[" + string.Join(" and ", conditions) + "]";
-                }
-
-                var elements = doc.XPathSelectElements(xpathQuery).Select(MapFromXElement);
-
-                if (!string.IsNullOrWhiteSpace(keyword))
-                {
-                    string kw = keyword.Trim().ToLower();
-                    elements = elements.Where(x =>
-                        x.TenSP.ToLower().Contains(kw) ||
-                        x.MaSP.ToLower().Contains(kw) ||
-                        x.TenHang.ToLower().Contains(kw) ||
-                        x.MoTa.ToLower().Contains(kw));
-                }
-
-                return elements.ToList();
+                if (!Regex.IsMatch(maHang, "^[a-zA-Z0-9_-]{1,30}$")) return new List<DienThoaiModel>();
+                var brandRegex = new MongoDB.Bson.BsonRegularExpression($"^{Regex.Escape(maHang.Trim())}$", "i");
+                filters.Add(Builders<ProductDocument>.Filter.Regex(x => x.MaHang, brandRegex));
             }
+
+            if (minGia.HasValue)
+            {
+                filters.Add(Builders<ProductDocument>.Filter.Gte(x => x.GiaBan, minGia.Value));
+            }
+
+            if (maxGia.HasValue)
+            {
+                filters.Add(Builders<ProductDocument>.Filter.Lte(x => x.GiaBan, maxGia.Value));
+            }
+
+            var combinedFilter = filters.Count > 0
+                ? Builders<ProductDocument>.Filter.And(filters)
+                : FilterDefinition<ProductDocument>.Empty;
+
+            IEnumerable<DienThoaiModel> items = _db.Products.Find(combinedFilter).ToList().Select(MapToModel);
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                string kw = keyword.Trim().ToLowerInvariant();
+                items = items.Where(x =>
+                    x.TenSP.ToLowerInvariant().Contains(kw) ||
+                    x.MaSP.ToLowerInvariant().Contains(kw) ||
+                    x.TenHang.ToLowerInvariant().Contains(kw) ||
+                    x.MoTa.ToLowerInvariant().Contains(kw));
+            }
+
+            return items.ToList();
         }
 
         public (bool Success, string Message, ValidationResultModel? Validation) Add(DienThoaiModel model)
         {
             lock (PrivateXmlStore.Gate)
             {
-                if (!File.Exists(_xmlPath)) return (false, "Không tìm thấy tệp XML dữ liệu.", null);
+                var existingAll = _db.Products.Find(FilterDefinition<ProductDocument>.Empty).ToList();
 
-                XDocument doc = XDocument.Load(_xmlPath);
-
-                // Tự động sinh mã SP00x nếu chưa có
                 if (string.IsNullOrWhiteSpace(model.MaSP))
                 {
                     int maxId = 0;
-                    foreach (var el in doc.Root?.Elements("DienThoai") ?? Enumerable.Empty<XElement>())
+                    foreach (var el in existingAll)
                     {
-                        string code = el.Element("MaSP")?.Value ?? "";
-                        if (code.StartsWith("SP") && int.TryParse(code.Substring(2), out int idVal))
-                        {
-                            if (idVal > maxId) maxId = idVal;
-                        }
+                        if (el.MaSP.StartsWith("SP", StringComparison.OrdinalIgnoreCase) && int.TryParse(el.MaSP[2..], out int idVal) && idVal > maxId)
+                            maxId = idVal;
                     }
                     model.MaSP = $"SP{(maxId + 1):D3}";
                 }
 
-                // Kiểm tra trùng mã
-                if (doc.Root!.Elements("DienThoai").Any(x => string.Equals((string?)x.Element("MaSP"), model.MaSP, StringComparison.OrdinalIgnoreCase)))
+                if (existingAll.Any(x => string.Equals(x.MaSP, model.MaSP, StringComparison.OrdinalIgnoreCase)))
                 {
                     return (false, $"Mã sản phẩm '{model.MaSP}' đã tồn tại.", null);
                 }
 
-                XElement newElement = MapToXElement(model);
-                doc.Root?.Add(newElement);
-
-                // Validate với XSD trước khi lưu tệp chính thức
-                string tempXml = doc.ToString();
-                var valResult = _validationService.ValidateXmlContent(tempXml, _xsdPath);
-                if (!valResult.IsValid)
+                if (model.GiaBan < 0 || model.SoLuongTon < 0)
                 {
-                    return (false, "Dữ liệu điện thoại không đáp ứng ràng buộc của XSD Schema!", valResult);
+                    return (false, "Giá bán và số lượng tồn kho không được âm.", null);
                 }
 
-                PrivateXmlStore.Save(doc, _xmlPath);
-                return (true, "Thêm sản phẩm điện thoại mới thành công!", valResult);
+                _db.Products.InsertOne(MapToDocument(model));
+                return (true, "Thêm sản phẩm điện thoại mới thành công (MongoDB)!", new ValidationResultModel { IsValid = true });
             }
         }
 
@@ -143,31 +112,17 @@ namespace QuanLyBanDienThoai.Services
         {
             lock (PrivateXmlStore.Gate)
             {
-                var registered = _store.Read("StockUnits.xml", "StockUnits", root => root.Elements("Unit").Count(x => string.Equals((string?)x.Attribute("productId"), model.MaSP, StringComparison.OrdinalIgnoreCase) && (string?)x.Attribute("status") == "Available"));
-                if (model.SoLuongTon < registered) return (false, $"Có {registered} máy đã gắn IMEI/serial còn trong kho. Không thể đặt tồn kho thấp hơn số máy này.", null);
-                if (!File.Exists(_xmlPath)) return (false, "Không tìm thấy tệp XML dữ liệu.", null);
+                var registered = (int)_db.StockUnits.CountDocuments(x => x.ProductId == model.MaSP && x.Status == "Available");
+                if (model.SoLuongTon < registered)
+                    return (false, $"Có {registered} máy đã gắn IMEI/serial còn trong kho. Không thể đặt tồn kho thấp hơn số máy này.", null);
 
-                XDocument doc = XDocument.Load(_xmlPath);
-                XElement? elem = doc.Root?.Elements("DienThoai").FirstOrDefault(x => string.Equals((string?)x.Element("MaSP"), model.MaSP, StringComparison.OrdinalIgnoreCase));
-
-                if (elem == null)
-                {
+                var existing = GetById(model.MaSP);
+                if (existing == null)
                     return (false, $"Không tìm thấy sản phẩm có mã '{model.MaSP}'.", null);
-                }
 
-                XElement updatedElement = MapToXElement(model);
-                elem.ReplaceWith(updatedElement);
-
-                // Validate XSD
-                string tempXml = doc.ToString();
-                var valResult = _validationService.ValidateXmlContent(tempXml, _xsdPath);
-                if (!valResult.IsValid)
-                {
-                    return (false, "Cập nhật thất bại do dữ liệu vi phạm XSD Schema!", valResult);
-                }
-
-                PrivateXmlStore.Save(doc, _xmlPath);
-                return (true, "Cập nhật sản phẩm điện thoại thành công!", valResult);
+                model.MaSP = existing.MaSP;
+                _db.Products.ReplaceOne(x => x.MaSP == existing.MaSP, MapToDocument(model));
+                return (true, "Cập nhật sản phẩm điện thoại thành công (MongoDB)!", new ValidationResultModel { IsValid = true });
             }
         }
 
@@ -175,18 +130,11 @@ namespace QuanLyBanDienThoai.Services
         {
             lock (PrivateXmlStore.Gate)
             {
-                var activeUnits = _store.Read("StockUnits.xml", "StockUnits", root => root.Elements("Unit").Any(x => string.Equals((string?)x.Attribute("productId"), maSp, StringComparison.OrdinalIgnoreCase) && ((string?)x.Attribute("status") is "Available" or "Reserved")));
+                var activeUnits = _db.StockUnits.Find(x => x.ProductId == maSp && (x.Status == "Available" || x.Status == "Reserved")).Any();
                 if (activeUnits) return false;
-                if (!File.Exists(_xmlPath)) return false;
 
-                XDocument doc = XDocument.Load(_xmlPath);
-                XElement? elem = doc.Root?.Elements("DienThoai").FirstOrDefault(x => string.Equals((string?)x.Element("MaSP"), maSp, StringComparison.OrdinalIgnoreCase));
-
-                if (elem == null) return false;
-
-                elem.Remove();
-                PrivateXmlStore.Save(doc, _xmlPath);
-                return true;
+                var result = _db.Products.DeleteOne(x => x.MaSP == maSp);
+                return result.DeletedCount > 0;
             }
         }
 
@@ -194,24 +142,12 @@ namespace QuanLyBanDienThoai.Services
         {
             lock (PrivateXmlStore.Gate)
             {
-                if (!File.Exists(_xmlPath)) return false;
+                var product = _db.Products.Find(x => x.MaSP == maSp).FirstOrDefault();
+                if (product == null || quantitySold < 0 || product.SoLuongTon < quantitySold) return false;
 
-                XDocument doc = XDocument.Load(_xmlPath);
-                XElement? elem = doc.Root?.Elements("DienThoai").FirstOrDefault(x => string.Equals((string?)x.Element("MaSP"), maSp, StringComparison.OrdinalIgnoreCase));
-
-                if (elem == null) return false;
-
-                var stockElem = elem.Element("SoLuongTon");
-                if (stockElem != null && int.TryParse(stockElem.Value, out int currentStock))
-                {
-                    if (quantitySold < 0 || currentStock < quantitySold) return false;
-                    int newStock = currentStock - quantitySold;
-                    stockElem.Value = newStock.ToString();
-                    PrivateXmlStore.Save(doc, _xmlPath);
-                    return true;
-                }
-
-                return false;
+                var newStock = product.SoLuongTon - quantitySold;
+                _db.Products.UpdateOne(x => x.MaSP == maSp, Builders<ProductDocument>.Update.Set(x => x.SoLuongTon, newStock));
+                return true;
             }
         }
 
@@ -222,76 +158,41 @@ namespace QuanLyBanDienThoai.Services
 
             lock (PrivateXmlStore.Gate)
             {
-                if (!File.Exists(_xmlPath)) return (false, 0, "Không tìm thấy tệp dữ liệu sản phẩm.");
+                var existing = GetById(maSp);
+                if (existing == null) return (false, 0, $"Không tìm thấy sản phẩm mã {maSp}.");
 
-                XDocument doc = XDocument.Load(_xmlPath);
-                XElement? elem = doc.Root?.Elements("DienThoai")
-                    .FirstOrDefault(x => string.Equals((string?)x.Element("MaSP"), maSp, StringComparison.OrdinalIgnoreCase));
-                if (elem == null) return (false, 0, $"Không tìm thấy sản phẩm mã {maSp}.");
+                int newStock = existing.SoLuongTon + quantityToAdd;
+                _db.Products.UpdateOne(x => x.MaSP == existing.MaSP, Builders<ProductDocument>.Update.Set(x => x.SoLuongTon, newStock));
+                _db.PhoneDetails.UpdateOne(x => x.ProductId == existing.MaSP, Builders<PhoneDetailDocument>.Update.Set(x => x.StockQuantity, newStock));
 
-                var stockElem = elem.Element("SoLuongTon");
-                int currentStock = int.TryParse(stockElem?.Value, out int s) ? s : 0;
-                int newStock = currentStock + quantityToAdd;
-                elem.SetElementValue("SoLuongTon", newStock);
-                PrivateXmlStore.Save(doc, _xmlPath);
-
-                var catalogPath = Path.Combine(Path.GetDirectoryName(_xmlPath)!, "MobileStoreDatabase.xml");
-                if (File.Exists(catalogPath))
-                {
-                    var catDoc = XDocument.Load(catalogPath);
-                    var prod = catDoc.Descendants("Product")
-                        .FirstOrDefault(x => string.Equals((string?)x.Attribute("id"), maSp, StringComparison.OrdinalIgnoreCase));
-                    prod?.Element("PricingAndStock")?.SetElementValue("StockQuantity", newStock);
-                    if (prod != null) PrivateXmlStore.Save(catDoc, catalogPath);
-                }
-
-                return (true, newStock, $"Đã nhập thêm {quantityToAdd} máy cho {maSp} (tồn hiện tại: {newStock} máy).");
+                return (true, newStock, $"Đã nhập thêm {quantityToAdd} máy cho {existing.MaSP} (tồn hiện tại: {newStock} máy).");
             }
         }
 
-        private DienThoaiModel MapFromXElement(XElement el)
+        public static DienThoaiModel MapToModel(ProductDocument doc) => new()
         {
-            var thongSo = el.Element("ThongSoKyThuat");
-            return new DienThoaiModel
-            {
-                MaSP = el.Element("MaSP")?.Value ?? "",
-                TenSP = el.Element("TenSP")?.Value ?? "",
-                MaHang = el.Element("MaHang")?.Value ?? "",
-                TenHang = el.Element("TenHang")?.Value ?? "",
-                GiaBan = decimal.TryParse(el.Element("GiaBan")?.Value, out decimal g) ? g : 0,
-                SoLuongTon = int.TryParse(el.Element("SoLuongTon")?.Value, out int s) ? s : 0,
-                ThongSo = new ThongSoKyThuatModel
-                {
-                    ManHinh = thongSo?.Element("ManHinh")?.Value ?? "",
-                    RAM = thongSo?.Element("RAM")?.Value ?? "",
-                    BoNhoTrong = thongSo?.Element("BoNhoTrong")?.Value ?? "",
-                    Pin = thongSo?.Element("Pin")?.Value ?? "",
-                    Chip = thongSo?.Element("Chip")?.Value ?? ""
-                },
-                HinhAnh = el.Element("HinhAnh")?.Value ?? "",
-                MoTa = el.Element("MoTa")?.Value ?? ""
-            };
-        }
+            MaSP = doc.MaSP,
+            TenSP = doc.TenSP,
+            MaHang = doc.MaHang,
+            TenHang = doc.TenHang,
+            GiaBan = doc.GiaBan,
+            SoLuongTon = doc.SoLuongTon,
+            ThongSo = doc.ThongSo ?? new ThongSoKyThuatModel(),
+            HinhAnh = doc.HinhAnh,
+            MoTa = doc.MoTa
+        };
 
-        private XElement MapToXElement(DienThoaiModel m)
+        private static ProductDocument MapToDocument(DienThoaiModel m) => new()
         {
-            return new XElement("DienThoai",
-                new XElement("MaSP", m.MaSP),
-                new XElement("TenSP", m.TenSP),
-                new XElement("MaHang", m.MaHang),
-                new XElement("TenHang", m.TenHang),
-                new XElement("GiaBan", m.GiaBan),
-                new XElement("SoLuongTon", m.SoLuongTon),
-                new XElement("ThongSoKyThuat",
-                    new XElement("ManHinh", m.ThongSo.ManHinh),
-                    new XElement("RAM", m.ThongSo.RAM),
-                    new XElement("BoNhoTrong", m.ThongSo.BoNhoTrong),
-                    new XElement("Pin", m.ThongSo.Pin),
-                    new XElement("Chip", m.ThongSo.Chip)
-                ),
-                new XElement("HinhAnh", m.HinhAnh),
-                new XElement("MoTa", m.MoTa)
-            );
-        }
+            MaSP = m.MaSP,
+            TenSP = m.TenSP,
+            MaHang = m.MaHang,
+            TenHang = m.TenHang,
+            GiaBan = m.GiaBan,
+            SoLuongTon = m.SoLuongTon,
+            ThongSo = m.ThongSo ?? new ThongSoKyThuatModel(),
+            HinhAnh = m.HinhAnh,
+            MoTa = m.MoTa
+        };
     }
 }
