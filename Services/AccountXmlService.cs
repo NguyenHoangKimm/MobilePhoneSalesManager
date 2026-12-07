@@ -1,18 +1,21 @@
 using System.Security.Cryptography;
-using System.Xml.Linq;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using MongoDB.Driver;
 using QuanLyBanDienThoai.Models;
 
 namespace QuanLyBanDienThoai.Services;
 
 public sealed class AccountXmlService
 {
+    private readonly MongoDbContext _db;
     private readonly PrivateXmlStore _store;
     private readonly PasswordHasher<AccountRecord> _hasher = new(Options.Create(new PasswordHasherOptions { IterationCount = 210_000 }));
     private readonly string _dummyHash;
-    public AccountXmlService(PrivateXmlStore store)
+
+    public AccountXmlService(MongoDbContext db, PrivateXmlStore store)
     {
+        _db = db;
         _store = store;
         _dummyHash = _hasher.HashPassword(new(), Guid.NewGuid().ToString());
         lock (PrivateXmlStore.Gate)
@@ -24,35 +27,60 @@ public sealed class AccountXmlService
             }
         }
     }
-    public string SetupKeyPath => _store.PathFor("AdminSetup.key");
-    public bool HasAdmin => _store.Read("Accounts.xml", "Accounts", root => root.Elements("Account").Any(x => (string?)x.Element("Role") == "Admin"));
-    public int CustomerCount => _store.Read("Accounts.xml", "Accounts", root => root.Elements("Account").Count(x => (string?)x.Element("Role") == "User"));
-    public List<AdminCustomer> Customers() => _store.Read("Accounts.xml", "Accounts", root => root.Elements("Account")
-        .Where(x => (string?)x.Element("Role") == "User").Select(x => new AdminCustomer(
-            (string?)x.Attribute("id") ?? "", (string?)x.Element("Username") ?? "", (string?)x.Element("FullName") ?? "",
-            (string?)x.Element("Email") ?? "", (string?)x.Element("Phone") ?? "", (string?)x.Element("Address") ?? "",
-            DateTimeOffset.TryParse((string?)x.Element("CreatedAt"), out var created) ? created : null)).OrderByDescending(x => x.CreatedAt).ToList());
-    public AccountRecord? Find(string? id) => _store.Read("Accounts.xml", "Accounts", root => root.Elements("Account").Where(x => (string?)x.Attribute("id") == id).Select(Map).FirstOrDefault());
 
-    public AccountRecord? Authenticate(string username, string password) => _store.Update("Accounts.xml", "Accounts", root =>
+    public string SetupKeyPath => _store.PathFor("AdminSetup.key");
+    public bool HasAdmin => _db.Accounts.Find(x => x.Role == "Admin").Any();
+    public int CustomerCount => (int)_db.Accounts.CountDocuments(x => x.Role == "User");
+
+    public List<AdminCustomer> Customers() => _db.Accounts.Find(x => x.Role == "User")
+        .ToList()
+        .Select(x => new AdminCustomer(x.Id, x.Username, x.FullName, x.Email, x.Phone, x.Address, x.CreatedAt))
+        .OrderByDescending(x => x.CreatedAt)
+        .ToList();
+
+    public AccountRecord? Find(string? id)
     {
-        var element = root.Elements("Account").FirstOrDefault(x => Equal(x.Element("Username")?.Value, username) || Equal(x.Element("Email")?.Value, username));
-        if (element == null) { _hasher.VerifyHashedPassword(new(), _dummyHash, password); return null; }
-        var account = Map(element);
-        if (DateTimeOffset.TryParse((string?)element.Element("LockedUntil"), out var until) && until > DateTimeOffset.UtcNow) return null;
-        var result = _hasher.VerifyHashedPassword(account, account.PasswordHash, password);
-        if (result == PasswordVerificationResult.Failed)
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        var doc = _db.Accounts.Find(x => x.Id == id).FirstOrDefault();
+        return doc == null ? null : Map(doc);
+    }
+
+    public AccountRecord? Authenticate(string username, string password)
+    {
+        lock (PrivateXmlStore.Gate)
         {
-            var failures = ((int?)element.Element("Failures") ?? 0) + 1;
-            element.SetElementValue("Failures", failures >= 5 ? 0 : failures);
-            if (failures >= 5) element.SetElementValue("LockedUntil", DateTimeOffset.UtcNow.AddMinutes(15).ToString("O"));
-            return null;
+            var all = _db.Accounts.Find(FilterDefinition<AccountDocument>.Empty).ToList();
+            var doc = all.FirstOrDefault(x => Equal(x.Username, username) || Equal(x.Email, username));
+            if (doc == null)
+            {
+                _hasher.VerifyHashedPassword(new(), _dummyHash, password);
+                return null;
+            }
+            var account = Map(doc);
+            if (doc.LockedUntil.HasValue && doc.LockedUntil.Value > DateTimeOffset.UtcNow) return null;
+
+            var result = _hasher.VerifyHashedPassword(account, account.PasswordHash, password);
+            if (result == PasswordVerificationResult.Failed)
+            {
+                var failures = doc.Failures + 1;
+                var update = failures >= 5
+                    ? Builders<AccountDocument>.Update.Set(x => x.Failures, 0).Set(x => x.LockedUntil, DateTimeOffset.UtcNow.AddMinutes(15))
+                    : Builders<AccountDocument>.Update.Set(x => x.Failures, failures);
+                _db.Accounts.UpdateOne(x => x.Id == doc.Id, update);
+                return null;
+            }
+
+            var successUpdate = Builders<AccountDocument>.Update.Set(x => x.Failures, 0).Set(x => x.LockedUntil, null);
+            if (result == PasswordVerificationResult.SuccessRehashNeeded)
+            {
+                var rehash = _hasher.HashPassword(account, password);
+                successUpdate = successUpdate.Set(x => x.PasswordHash, rehash);
+                account.PasswordHash = rehash;
+            }
+            _db.Accounts.UpdateOne(x => x.Id == doc.Id, successUpdate);
+            return account;
         }
-        element.SetElementValue("Failures", 0);
-        element.Element("LockedUntil")?.Remove();
-        if (result == PasswordVerificationResult.SuccessRehashNeeded) element.SetElementValue("PasswordHash", _hasher.HashPassword(account, password));
-        return account;
-    });
+    }
 
     public string? Register(RegisterInput input, bool admin = false, string? setupKey = null)
     {
@@ -60,54 +88,80 @@ public sealed class AccountXmlService
         {
             if (admin && (HasAdmin || !File.Exists(SetupKeyPath) || !CryptographicOperations.FixedTimeEquals(
                 SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(setupKey ?? "")),
-                SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(SetupKeyPath).Trim()))))) return "Mã khởi tạo không hợp lệ hoặc quản trị viên đã được tạo.";
-            var error = _store.Update<string?>("Accounts.xml", "Accounts", root =>
+                SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(File.ReadAllText(SetupKeyPath).Trim())))))
+                return "Mã khởi tạo không hợp lệ hoặc quản trị viên đã được tạo.";
+
+            var all = _db.Accounts.Find(FilterDefinition<AccountDocument>.Empty).ToList();
+            if (all.Any(x => Equal(x.Username, input.Username) || Equal(x.Email, input.Email)))
+                return "Tên đăng nhập hoặc email đã được sử dụng.";
+
+            var account = new AccountRecord { Id = Guid.NewGuid().ToString("N") };
+            var doc = new AccountDocument
             {
-                if (root.Elements("Account").Any(x => Equal(x.Element("Username")?.Value, input.Username) || Equal(x.Element("Email")?.Value, input.Email)))
-                    return "Tên đăng nhập hoặc email đã được sử dụng.";
-                var account = new AccountRecord { Id = Guid.NewGuid().ToString("N") };
-                root.Add(new XElement("Account", new XAttribute("id", account.Id),
-                    new XElement("Username", input.Username.Trim()), new XElement("FullName", input.FullName.Trim()),
-                    new XElement("Email", input.Email.Trim()), new XElement("Phone", input.Phone.Trim()), new XElement("Address", (input.Address ?? "").Trim()),
-                    new XElement("Role", admin ? "Admin" : "User"), new XElement("SecurityStamp", Guid.NewGuid().ToString("N")),
-                    new XElement("PasswordHash", _hasher.HashPassword(account, input.Password)), new XElement("CreatedAt", DateTimeOffset.UtcNow.ToString("O"))));
-                return null;
-            });
-            if (error == null && admin) File.Delete(SetupKeyPath);
-            return error;
+                Id = account.Id,
+                Username = input.Username.Trim(),
+                FullName = input.FullName.Trim(),
+                Email = input.Email.Trim(),
+                Phone = input.Phone.Trim(),
+                Address = (input.Address ?? "").Trim(),
+                Role = admin ? "Admin" : "User",
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                PasswordHash = _hasher.HashPassword(account, input.Password),
+                CreatedAt = DateTimeOffset.UtcNow
+            };
+            _db.Accounts.InsertOne(doc);
+            if (admin && File.Exists(SetupKeyPath)) File.Delete(SetupKeyPath);
+            return null;
         }
     }
 
-    public string? UpdateProfile(string id, ProfileInput input) => _store.Update<string?>("Accounts.xml", "Accounts", root =>
+    public string? UpdateProfile(string id, ProfileInput input)
     {
-        var account = root.Elements("Account").First(x => (string?)x.Attribute("id") == id);
-        if (root.Elements("Account").Any(x => x != account && Equal(x.Element("Email")?.Value, input.Email))) return "Email đã được sử dụng.";
-        account.SetElementValue("FullName", input.FullName.Trim()); account.SetElementValue("Email", input.Email.Trim());
-        account.SetElementValue("Phone", input.Phone.Trim()); account.SetElementValue("Address", (input.Address ?? "").Trim());
-        return null;
-    });
+        lock (PrivateXmlStore.Gate)
+        {
+            var all = _db.Accounts.Find(FilterDefinition<AccountDocument>.Empty).ToList();
+            var doc = all.First(x => x.Id == id);
+            if (all.Any(x => x.Id != id && Equal(x.Email, input.Email))) return "Email đã được sử dụng.";
 
-    public bool ChangePassword(string id, string currentPassword, string password) => _store.Update("Accounts.xml", "Accounts", root =>
+            var update = Builders<AccountDocument>.Update
+                .Set(x => x.FullName, input.FullName.Trim())
+                .Set(x => x.Email, input.Email.Trim())
+                .Set(x => x.Phone, input.Phone.Trim())
+                .Set(x => x.Address, (input.Address ?? "").Trim());
+            _db.Accounts.UpdateOne(x => x.Id == doc.Id, update);
+            return null;
+        }
+    }
+
+    public bool ChangePassword(string id, string currentPassword, string password)
     {
-        var element = root.Elements("Account").First(x => (string?)x.Attribute("id") == id);
-        var account = Map(element);
-        if (_hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed) return false;
-        element.SetElementValue("PasswordHash", _hasher.HashPassword(account, password));
-        element.SetElementValue("SecurityStamp", Guid.NewGuid().ToString("N"));
-        return true;
-    });
+        lock (PrivateXmlStore.Gate)
+        {
+            var doc = _db.Accounts.Find(x => x.Id == id).First();
+            var account = Map(doc);
+            if (_hasher.VerifyHashedPassword(account, account.PasswordHash, currentPassword) == PasswordVerificationResult.Failed)
+                return false;
+
+            var update = Builders<AccountDocument>.Update
+                .Set(x => x.PasswordHash, _hasher.HashPassword(account, password))
+                .Set(x => x.SecurityStamp, Guid.NewGuid().ToString("N"));
+            _db.Accounts.UpdateOne(x => x.Id == doc.Id, update);
+            return true;
+        }
+    }
 
     private static bool Equal(string? left, string right) => string.Equals(left, right.Trim(), StringComparison.OrdinalIgnoreCase);
-    private static AccountRecord Map(XElement x) => new()
+
+    private static AccountRecord Map(AccountDocument x) => new()
     {
-        Id = (string?)x.Attribute("id") ?? "",
-        Username = (string?)x.Element("Username") ?? "",
-        FullName = (string?)x.Element("FullName") ?? "",
-        Email = (string?)x.Element("Email") ?? "",
-        Phone = (string?)x.Element("Phone") ?? "",
-        Address = (string?)x.Element("Address") ?? "",
-        Role = (string?)x.Element("Role") ?? "User",
-        PasswordHash = (string?)x.Element("PasswordHash") ?? "",
-        SecurityStamp = (string?)x.Element("SecurityStamp") ?? ""
+        Id = x.Id,
+        Username = x.Username,
+        FullName = x.FullName,
+        Email = x.Email,
+        Phone = x.Phone,
+        Address = x.Address,
+        Role = x.Role,
+        PasswordHash = x.PasswordHash,
+        SecurityStamp = x.SecurityStamp
     };
 }

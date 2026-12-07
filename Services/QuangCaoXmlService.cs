@@ -1,103 +1,66 @@
-using System.Xml.Linq;
+using MongoDB.Driver;
 using QuanLyBanDienThoai.Models;
 
 namespace QuanLyBanDienThoai.Services;
 
-public class QuangCaoXmlService
+public class QuangCaoXmlService(MongoDbContext db)
 {
-    private readonly string _xmlPath;
-    private static readonly object FileLock = new();
-
-    public QuangCaoXmlService(IWebHostEnvironment env)
-    {
-        _xmlPath = Path.Combine(env.ContentRootPath, "Data", "QuangCao.xml");
-    }
-
     public List<QuangCaoModel> GetAll()
     {
-        lock (FileLock)
-        {
-            if (!File.Exists(_xmlPath)) return new List<QuangCaoModel>();
-            var doc = XDocument.Load(_xmlPath);
-            return doc.Root?.Elements("QuangCao").Select(ReadAd).OrderBy(x => x.ThuTu).ToList() ?? new List<QuangCaoModel>();
-        }
+        return db.Advertisements.Find(FilterDefinition<AdvertisementDocument>.Empty)
+            .ToList()
+            .Select(MapToModel)
+            .OrderBy(x => x.ThuTu)
+            .ToList();
     }
 
     public List<QuangCaoModel> GetActive() => GetAll().Where(x => x.DangHienThi).ToList();
 
     public void Add(QuangCaoModel ad)
     {
-        lock (FileLock)
-        {
-            var ads = GetAll();
-            ad.MaQC = Guid.NewGuid().ToString("N");
-            ads.Add(ad);
-            SaveAll(ads);
-        }
+        ad.MaQC = Guid.NewGuid().ToString("N");
+        db.Advertisements.InsertOne(MapToDocument(ad));
     }
 
     public bool Update(QuangCaoModel ad)
     {
-        lock (FileLock)
-        {
-            var ads = GetAll();
-            var index = ads.FindIndex(x => x.MaQC == ad.MaQC);
-            if (index < 0) return false;
-            ads[index] = ad;
-            SaveAll(ads);
-            return true;
-        }
+        var result = db.Advertisements.ReplaceOne(x => x.MaQC == ad.MaQC, MapToDocument(ad));
+        return result.MatchedCount > 0;
     }
 
     public bool SetVisibility(string id, bool enabled)
     {
-        lock (FileLock)
-        {
-            var ads = GetAll();
-            var ad = ads.FirstOrDefault(x => x.MaQC == id);
-            if (ad == null) return false;
-            ad.DangHienThi = enabled;
-            SaveAll(ads);
-            return true;
-        }
+        var result = db.Advertisements.UpdateOne(x => x.MaQC == id, Builders<AdvertisementDocument>.Update.Set(x => x.DangHienThi, enabled));
+        return result.MatchedCount > 0;
     }
 
     public bool Delete(string id)
     {
-        lock (FileLock)
-        {
-            var ads = GetAll();
-            var removed = ads.RemoveAll(x => x.MaQC == id) > 0;
-            if (removed) SaveAll(ads);
-            return removed;
-        }
+        var result = db.Advertisements.DeleteOne(x => x.MaQC == id);
+        return result.DeletedCount > 0;
     }
 
-    private void SaveAll(IEnumerable<QuangCaoModel> ads)
+    private static QuangCaoModel MapToModel(AdvertisementDocument doc) => new()
     {
-        var root = new XElement("DanhSachQuangCao", ads.OrderBy(x => x.ThuTu).Select(x => new XElement("QuangCao",
-            new XElement("MaQC", x.MaQC),
-            new XElement("TieuDe", x.TieuDe),
-            new XElement("MoTa", x.MoTa),
-            new XElement("HinhAnh", x.HinhAnh),
-            new XElement("ThuTu", x.ThuTu),
-            new XElement("ThoiGianChuyenGiay", x.ThoiGianChuyenGiay),
-            new XElement("DangHienThi", x.DangHienThi), new XElement("PromotionCode", x.PromotionCode ?? ""))));
-        Directory.CreateDirectory(Path.GetDirectoryName(_xmlPath)!);
-        var tempPath = _xmlPath + ".tmp";
-        new XDocument(new XDeclaration("1.0", "utf-8", null), root).Save(tempPath);
-        File.Move(tempPath, _xmlPath, true);
-    }
+        MaQC = doc.MaQC,
+        TieuDe = doc.TieuDe,
+        MoTa = doc.MoTa,
+        HinhAnh = doc.HinhAnh,
+        ThuTu = doc.ThuTu,
+        ThoiGianChuyenGiay = doc.ThoiGianChuyenGiay,
+        DangHienThi = doc.DangHienThi,
+        PromotionCode = doc.PromotionCode
+    };
 
-    private static QuangCaoModel ReadAd(XElement e) => new()
+    private static AdvertisementDocument MapToDocument(QuangCaoModel ad) => new()
     {
-        MaQC = (string?)e.Element("MaQC") ?? Guid.NewGuid().ToString("N"),
-        TieuDe = (string?)e.Element("TieuDe") ?? string.Empty,
-        MoTa = (string?)e.Element("MoTa") ?? string.Empty,
-        HinhAnh = (string?)e.Element("HinhAnh") ?? string.Empty,
-        ThuTu = (int?)e.Element("ThuTu") ?? 1,
-        ThoiGianChuyenGiay = (int?)e.Element("ThoiGianChuyenGiay") ?? 6,
-        DangHienThi = (bool?)e.Element("DangHienThi") ?? true,
-        PromotionCode = (string?)e.Element("PromotionCode") ?? ""
+        MaQC = ad.MaQC,
+        TieuDe = ad.TieuDe,
+        MoTa = ad.MoTa,
+        HinhAnh = ad.HinhAnh,
+        ThuTu = ad.ThuTu,
+        ThoiGianChuyenGiay = ad.ThoiGianChuyenGiay,
+        DangHienThi = ad.DangHienThi,
+        PromotionCode = ad.PromotionCode ?? ""
     };
 }
