@@ -53,7 +53,7 @@
             <div data-pos-qr-panel hidden style="margin:6px 0 8px; padding:12px; border-radius:12px; border:1px solid var(--border-default); background:var(--surface-subtle, #f8fafc);">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                     <b style="font-size:13px;"><i class="fa-solid fa-qrcode" aria-hidden="true"></i> Mã QR chuyển khoản</b>
-                    <a asp-controller="BankAccounts" asp-action="Index" target="_blank" rel="noopener" style="font-size:12px; font-weight:600; color:#2F6FED; text-decoration:none;">+ Thêm / quản lý TK</a>
+                    <a asp-controller="BankAccounts" asp-action="Index" target="_blank" rel="noopener" style="font-size:12px; font-weight:600; color:var(--admin-primary, #b83221); text-decoration:none;">+ Thêm / quản lý TK</a>
                 </div>
                 @if (banks.Count == 0)
                 {
@@ -91,7 +91,7 @@
 <template id="pos-line-template"><article class="admin-pos-line"><div><b data-line-name></b><small data-line-price></small></div><div class="admin-pos-quantity"><button type="button" data-line-minus aria-label="Giảm số lượng">−</button><input type="number" min="1" data-line-quantity aria-label="Số lượng sản phẩm" /><button type="button" data-line-plus aria-label="Tăng số lượng">+</button><button type="button" data-line-remove aria-label="Xóa khỏi hóa đơn"><i class="fa-regular fa-trash-can" aria-hidden="true"></i></button></div></article></template>
 <dialog id="posQrZoomDialog" style="border:none; border-radius:18px; padding:22px; max-width:420px; width:92vw; text-align:center; box-shadow:0 24px 60px rgba(15,23,42,.3);">
     <h2 style="margin:0 0 6px; font-size:18px;">Quét mã QR để thanh toán</h2>
-    <p id="posQrZoomAmount" style="margin:0 0 12px; font-size:22px; font-weight:800; color:#2F6FED;"></p>
+    <p id="posQrZoomAmount" style="margin:0 0 12px; font-size:22px; font-weight:800; color:var(--admin-primary, #b83221);"></p>
     <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:12px;">
         <img id="posQrZoomImg" alt="Mã QR thanh toán phóng to" style="width:100%; max-width:320px; height:auto; display:block; margin:0 auto;" />
     </div>

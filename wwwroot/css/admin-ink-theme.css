@@ -6,8 +6,11 @@
    ============================================================================ */
 
 /* ==================== LIGHT MODE: THỦY MẶC (INK EDITION) ==================== */
+/* Defined on BOTH :root (for Chart.js getComputedStyle) AND .admin-body (overrides visual-polish.css) */
 :root:has(.admin-body),
-:root[data-theme="light"]:has(.admin-body) {
+:root[data-theme="light"]:has(.admin-body),
+.admin-body,
+:root[data-theme="light"] .admin-body {
     --bg-page: #faf6ec;
     --bg-surface: #fffdf8;
     --bg-surface-subtle: #f3ecdc;
@@ -24,8 +27,8 @@
     --text-muted: #46534f;
     --text-faint: #6c7773;
 
-    --primary-blue: #162f31;
-    --primary-blue-hover: #b83221;
+    --primary-blue: #b83221;
+    --primary-blue-hover: #962617;
     --primary-blue-subtle: rgba(184, 50, 33, 0.09);
     --primary-blue-ring: rgba(184, 50, 33, 0.18);
 
@@ -54,17 +57,21 @@
     --font-family-mono: 'Fira Code', Consolas, monospace;
 
     /* Backward aliases */
-    --primary: var(--primary-blue);
+    --primary: #162f31;
     --primary-2: #b83221;
+    --accent-primary: #b83221;
     --admin-primary: #b83221;
     --text: var(--text-title);
     --bg-0: var(--bg-page);
     --bg-1: var(--bg-surface);
+    --glass: var(--bg-surface);
+    --glass-strong: var(--bg-surface-subtle);
     --border: var(--border-default);
 }
 
 /* ==================== DARK MODE: BẢN TỐI (SHOWROOM PARITY) ==================== */
-:root[data-theme="dark"]:has(.admin-body) {
+:root[data-theme="dark"]:has(.admin-body),
+:root[data-theme="dark"] .admin-body {
     --bg-page: #0c0d0e;
     --bg-surface: #151719;
     --bg-surface-subtle: #1d2023;
@@ -98,14 +105,24 @@
     --status-danger-bg: rgba(248, 113, 113, 0.14);
     --status-danger-border: rgba(248, 113, 113, 0.28);
 
+    --status-purple: #e6bf72;
+    --status-purple-bg: rgba(230, 191, 114, 0.14);
+
     --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
-    --primary: var(--primary-blue);
-    --primary-2: #e6bf72;
+    --primary: #f5f1e8;
+    --primary-2: #ff9c42;
+    --accent-primary: #ff9c42;
     --admin-primary: #ff9c42;
     --text: var(--text-title);
     --bg-0: var(--bg-page);
     --bg-1: var(--bg-surface);
+    --glass: var(--bg-surface);
+    --glass-strong: var(--bg-surface-subtle);
     --border: var(--border-default);
+}
+
+.admin-body .vp-scroll-progress {
+    display: none !important;
 }
 
 .admin-body {
@@ -300,28 +317,123 @@
     border-color: #ff9c42;
 }
 
-/* Primary Buttons across Admin & MongoDB Workbench */
-.admin-body :is(.admin-btn-primary, .btn-primary, .btn-admin-primary) {
+/* Primary & Secondary SaaS Buttons across Admin & MongoDB Workbench */
+.admin-body :is(.btn-saas-primary, .admin-btn-primary, .btn-primary, .btn-admin-primary) {
     background: #162f31 !important;
-    border-color: #162f31 !important;
+    border: 1px solid #162f31 !important;
     color: #faf6ec !important;
-    border-radius: 999px;
-    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    border-radius: 999px !important;
+    box-shadow: 0 8px 20px rgba(22, 47, 49, 0.14) !important;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
-.admin-body :is(.admin-btn-primary, .btn-primary, .btn-admin-primary):hover {
+.admin-body :is(.btn-saas-primary, .admin-btn-primary, .btn-primary, .btn-admin-primary):hover {
     background: #b83221 !important;
     border-color: #b83221 !important;
     color: #faf6ec !important;
+    box-shadow: 0 10px 24px rgba(184, 50, 33, 0.22) !important;
 }
-:root[data-theme="dark"] .admin-body :is(.admin-btn-primary, .btn-primary, .btn-admin-primary) {
+:root[data-theme="dark"] .admin-body :is(.btn-saas-primary, .admin-btn-primary, .btn-primary, .btn-admin-primary) {
     background: #f5f1e8 !important;
     border-color: #f5f1e8 !important;
     color: #0c0d0e !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45) !important;
 }
-:root[data-theme="dark"] .admin-body :is(.admin-btn-primary, .btn-primary, .btn-admin-primary):hover {
+:root[data-theme="dark"] .admin-body :is(.btn-saas-primary, .admin-btn-primary, .btn-primary, .btn-admin-primary):hover {
     background: #ff9c42 !important;
     border-color: #ff9c42 !important;
     color: #0c0d0e !important;
+}
+
+.admin-body .btn-saas-secondary {
+    border-radius: 999px !important;
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-strong) !important;
+    color: var(--text-title) !important;
+}
+.admin-body .btn-saas-secondary:hover {
+    border-color: var(--admin-primary) !important;
+    color: var(--admin-primary) !important;
+    background: var(--bg-surface-subtle) !important;
+}
+
+/* Ink metric top accent bar (vermilion-to-gold instead of cold blue-to-cyan) */
+.admin-body .overview-metric::before {
+    background: linear-gradient(90deg, #b83221, #bb883b) !important;
+}
+:root[data-theme="dark"] .admin-body .overview-metric::before {
+    background: linear-gradient(90deg, #ff9c42, #e6bf72) !important;
+}
+.admin-body .overview-metric:hover {
+    box-shadow: 0 14px 28px -12px rgba(184, 50, 33, 0.16) !important;
+}
+:root[data-theme="dark"] .admin-body .overview-metric:hover {
+    box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Admin quick actions, notices, top search, notification bell & function links */
+.admin-body .admin-notice {
+    background: rgba(184, 50, 33, 0.065) !important;
+    border-color: var(--border-default) !important;
+}
+:root[data-theme="dark"] .admin-body .admin-notice {
+    background: rgba(255, 156, 66, 0.09) !important;
+}
+.admin-body .admin-function-link {
+    background: var(--bg-surface);
+    border-color: var(--border-default);
+    color: var(--admin-primary);
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.admin-body .admin-function-link:hover {
+    border-color: var(--admin-primary);
+    background: var(--bg-surface-subtle);
+    transform: translateY(-1px);
+}
+.admin-body .admin-quick-actions a:hover {
+    border-color: var(--admin-primary) !important;
+}
+.admin-body .admin-top-search {
+    border-radius: 999px !important;
+    border-color: var(--border-strong) !important;
+    background: var(--bg-surface) !important;
+}
+.admin-body .admin-top-search:focus-within {
+    border-color: var(--admin-primary) !important;
+    box-shadow: 0 0 0 3px var(--primary-blue-ring) !important;
+}
+.admin-body .admin-icon-btn {
+    border-radius: 999px !important;
+    border-color: var(--border-default) !important;
+    background: var(--bg-surface) !important;
+    color: var(--text-title) !important;
+}
+.admin-body .admin-icon-btn:hover {
+    border-color: var(--admin-primary) !important;
+    color: var(--admin-primary) !important;
+}
+.admin-body .admin-notification-count {
+    background: var(--admin-primary) !important;
+    color: #faf6ec !important;
+    animation: none !important;
+}
+:root[data-theme="dark"] .admin-body .admin-notification-count {
+    color: #0c0d0e !important;
+}
+.admin-body .admin-pos-product:not(:disabled):hover {
+    box-shadow: 0 8px 20px -10px rgba(184, 50, 33, 0.22) !important;
+}
+.admin-body .overview-metric strong {
+    font-size: clamp(1.22rem, 1.48vw, 1.62rem);
+    white-space: nowrap;
+}
+.admin-body #app-toast.toast {
+    background: var(--bg-surface) !important;
+    color: var(--text-title) !important;
+    border: 1px solid var(--border-strong) !important;
+    box-shadow: 0 14px 32px rgba(22, 47, 49, 0.16) !important;
+}
+:root[data-theme="dark"] .admin-body #app-toast.toast {
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55) !important;
 }
 
 .admin-body .admin-avatar {

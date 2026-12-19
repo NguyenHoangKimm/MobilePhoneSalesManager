@@ -25,7 +25,7 @@
                             && string.Equals(Model.Mode, p.Mode, StringComparison.OrdinalIgnoreCase)
                             && string.Equals(Model.QueryJson.Trim(), p.QueryJson.Trim(), StringComparison.Ordinal);
             <a asp-action="QueryExplorer" asp-route-preset="@p.Id"
-               class="admin-function-link" style="@(isCurrent ? "border-color: var(--accent-primary, #2563EB); box-shadow: 0 0 0 1px var(--accent-primary, #2563EB);" : "")">
+               class="admin-function-link" style="@(isCurrent ? "border-color: var(--admin-primary, #b83221); box-shadow: 0 0 0 1px var(--admin-primary, #b83221);" : "")">
                 <i class="fa-solid @(p.Mode == "aggregate" ? "fa-layer-group" : "fa-bolt")" aria-hidden="true"></i>
                 <span>
                     <b>@p.Id · [@p.Mode.ToUpperInvariant()] @p.Purpose</b>

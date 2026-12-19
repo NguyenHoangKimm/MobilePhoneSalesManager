@@ -78,14 +78,14 @@ else
                             <div style="display:flex; justify-content:space-between; gap:8px;"><span>Chủ tài khoản:</span><b id="orderQrAccName" style="text-align:right;">@selectedBank.AccountName</b></div>
                             <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
                                 <span>Số tiền:</span>
-                                <span><b style="color:#2F6FED;">@payment.Amount.ToString("N0", vi) ₫</b> <button type="button" data-copy-val="@decimal.Truncate(payment.Amount).ToString("0", CultureInfo.InvariantCulture)" style="border:1px solid rgba(148,163,184,.5); background:#fff; color:#0f172a; border-radius:6px; padding:2px 7px; font-size:11px; cursor:pointer;">Chép</button></span>
+                                <span><b style="color:var(--ink-seal, var(--admin-primary, #b83221));">@payment.Amount.ToString("N0", vi) ₫</b> <button type="button" data-copy-val="@decimal.Truncate(payment.Amount).ToString("0", CultureInfo.InvariantCulture)" style="border:1px solid rgba(148,163,184,.5); background:#fff; color:#0f172a; border-radius:6px; padding:2px 7px; font-size:11px; cursor:pointer;">Chép</button></span>
                             </div>
                             <div style="display:flex; justify-content:space-between; gap:8px; align-items:center;">
                                 <span>Nội dung CK:</span>
                                 <span><code style="font-weight:700;">@transferMemo</code> <button type="button" data-copy-val="@transferMemo" style="border:1px solid rgba(148,163,184,.5); background:#fff; color:#0f172a; border-radius:6px; padding:2px 7px; font-size:11px; cursor:pointer;">Chép</button></span>
                             </div>
                         </div>
-                        <p id="orderQrLiveHint" style="font-size:12px; color:#2F6FED; margin:10px 0 0; display:flex; align-items:center; gap:6px;"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>Đang chờ xác nhận chuyển khoản tự động… Trang sẽ tự báo <b>Thanh toán thành công</b> ngay khi nhận tiền.</span></p>
+                        <p id="orderQrLiveHint" style="font-size:12px; color:var(--ink-seal, var(--admin-primary, #b83221)); margin:10px 0 0; display:flex; align-items:center; gap:6px;"><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> <span>Đang chờ xác nhận chuyển khoản tự động… Trang sẽ tự báo <b>Thanh toán thành công</b> ngay khi nhận tiền.</span></p>
                     </div>
                     <script>
                         (() => {

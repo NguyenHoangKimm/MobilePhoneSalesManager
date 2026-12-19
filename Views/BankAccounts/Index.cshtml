@@ -45,7 +45,7 @@ else
                     <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                         @if (acc.IsDefault)
                         {
-                            <span class="inventory-stock" style="background:rgba(47,111,237,.14); color:#2F6FED;">Mặc định</span>
+                            <span class="inventory-stock" style="background:var(--primary-blue-subtle, rgba(184,50,33,.10)); color:var(--admin-primary, #b83221);">Mặc định</span>
                         }
                         <span class="inventory-stock @(acc.IsActive ? "" : "is-empty")">@(acc.IsActive ? "Đang bật" : "Đang ẩn")</span>
                     </div>
